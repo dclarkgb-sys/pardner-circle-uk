@@ -1,0 +1,392 @@
+import React, { useState } from 'react';
+import { 
+  Shield, 
+  Users, 
+  CircleDot, 
+  PoundSterling, 
+  Activity, 
+  FileText, 
+  Settings as SettingsIcon, 
+  HelpCircle, 
+  CheckCircle2, 
+  Search, 
+  Lock,
+  MessageSquare
+} from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { UserProfile, Circle, AuditLog, SupportTicket } from '../../types';
+import { DisclaimerBanner } from '../common/DisclaimerBanner';
+
+interface Props {
+  users: UserProfile[];
+  circles: Circle[];
+  auditLogs: AuditLog[];
+  supportTickets: SupportTicket[];
+  onUpdateUserRole: (userId: string, role: UserProfile['role']) => void;
+  onUpdateTicketStatus: (ticketId: string, status: SupportTicket['status']) => void;
+}
+
+const analyticsData = [
+  { month: 'Jan', activeCircles: 12, volume: 18400, compliance: 98 },
+  { month: 'Feb', activeCircles: 18, volume: 29500, compliance: 97 },
+  { month: 'Mar', activeCircles: 25, volume: 41200, compliance: 99 },
+  { month: 'Apr', activeCircles: 32, volume: 54000, compliance: 96 },
+  { month: 'May', activeCircles: 41, volume: 68800, compliance: 98 },
+  { month: 'Jun', activeCircles: 52, volume: 89000, compliance: 99 },
+  { month: 'Jul', activeCircles: 64, volume: 112000, compliance: 98 },
+];
+
+export const PlatformAdminDashboard: React.FC<Props> = ({
+  users,
+  circles,
+  auditLogs,
+  supportTickets,
+  onUpdateUserRole,
+  onUpdateTicketStatus,
+}) => {
+  const currentAdmin = {
+    name: "Dee",
+    email: "admin@pardnercircleuk.com",
+    phone: "07303022024",
+    role: "superadmin",
+  };
+
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'circles' | 'audit' | 'tickets' | 'settings'>('overview');
+  const [userSearch, setUserSearch] = useState('');
+  const [platformDisclaimer, setPlatformDisclaimer] = useState(
+    'Pardner Circle UK is a non‑custodial community savings platform. We do not hold or safeguard customer funds. All contributions and payouts are processed securely through regulated third‑party payment providers (e.g., Stripe) and transferred directly between circle members or organisers. Pardner Circle UK is not a bank, e‑money institution, or investment service, and does not offer loans, credit, or financial returns. Our software provides transparent tracking, automated schedules, digital receipts, and compliance‑ready records for UK rotating savings circles.'
+  );
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const filteredUsers = users.filter(u => 
+    u.firstName.toLowerCase().includes(userSearch.toLowerCase()) ||
+    u.lastName.toLowerCase().includes(userSearch.toLowerCase()) ||
+    u.email.toLowerCase().includes(userSearch.toLowerCase())
+  );
+
+  const handleSaveSettings = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 3000);
+  };
+
+  return (
+    <div className="space-y-8 pb-12">
+      
+      {/* Super Admin Banner */}
+      <div className="bg-slate-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 border border-slate-800">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-500/20 text-amber-400 rounded-full font-semibold text-xs border border-amber-400/30">
+            <Shield className="w-4 h-4 text-amber-400" /> Platform Super Administrator
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white">
+            System Administration & Governance
+          </h1>
+          <p className="text-slate-400 text-xs sm:text-sm max-w-xl">
+            Monitor platform health, manage user security roles, audit administrator actions, and resolve community support tickets.
+          </p>
+        </div>
+        <div className="bg-slate-900/90 border border-slate-800 p-4 rounded-2xl text-xs space-y-1 shrink-0">
+          <span className="text-slate-400 text-[10px] font-semibold uppercase tracking-wider block">Platform Owner Identity</span>
+          <p className="font-bold text-white text-sm">{currentAdmin.name}</p>
+          <p className="text-amber-400 font-mono text-xs">{currentAdmin.email}</p>
+          <p className="text-slate-300 font-mono text-xs">{currentAdmin.phone}</p>
+          <span className="inline-block mt-1 px-2 py-0.5 bg-amber-500/10 text-amber-300 font-mono text-[10px] rounded border border-amber-500/20 uppercase font-bold">
+            Role: {currentAdmin.role}
+          </span>
+        </div>
+      </div>
+
+      <DisclaimerBanner compact />
+
+      {/* Tabs */}
+      <div className="flex border-b border-slate-200 text-xs font-semibold gap-2 overflow-x-auto">
+        <button
+          onClick={() => setActiveTab('overview')}
+          className={`pb-3 px-3 transition ${
+            activeTab === 'overview' ? 'border-b-2 border-emerald-800 text-emerald-900 font-bold' : 'text-slate-500'
+          }`}
+        >
+          Overview & Analytics
+        </button>
+        <button
+          onClick={() => setActiveTab('users')}
+          className={`pb-3 px-3 transition ${
+            activeTab === 'users' ? 'border-b-2 border-emerald-800 text-emerald-900 font-bold' : 'text-slate-500'
+          }`}
+        >
+          Manage Users ({users.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('circles')}
+          className={`pb-3 px-3 transition ${
+            activeTab === 'circles' ? 'border-b-2 border-emerald-800 text-emerald-900 font-bold' : 'text-slate-500'
+          }`}
+        >
+          Manage Circles ({circles.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('audit')}
+          className={`pb-3 px-3 transition ${
+            activeTab === 'audit' ? 'border-b-2 border-emerald-800 text-emerald-900 font-bold' : 'text-slate-500'
+          }`}
+        >
+          Audit Logs ({auditLogs.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('tickets')}
+          className={`pb-3 px-3 transition ${
+            activeTab === 'tickets' ? 'border-b-2 border-emerald-800 text-emerald-900 font-bold' : 'text-slate-500'
+          }`}
+        >
+          Support Tickets ({supportTickets.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('settings')}
+          className={`pb-3 px-3 transition ${
+            activeTab === 'settings' ? 'border-b-2 border-emerald-800 text-emerald-900 font-bold' : 'text-slate-500'
+          }`}
+        >
+          Platform Settings
+        </button>
+      </div>
+
+      {/* Tab: Overview & Analytics */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase">Registered Users</span>
+              <div className="text-2xl font-serif font-bold text-slate-900">{users.length}</div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase">Platform Circles</span>
+              <div className="text-2xl font-serif font-bold text-emerald-800">{circles.length}</div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase">Monthly Tracked Volume</span>
+              <div className="text-2xl font-serif font-bold text-amber-600">£112,000</div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase">Compliance Rate</span>
+              <div className="text-2xl font-serif font-bold text-slate-900">98.4%</div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <h3 className="font-serif font-bold text-slate-900 text-base">Platform Activity & Volume Growth</h3>
+            <div className="h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={analyticsData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
+                  <YAxis stroke="#64748b" fontSize={11} />
+                  <Tooltip />
+                  <Area type="monotone" dataKey="volume" stroke="#047857" fill="#ecfdf5" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Manage Users */}
+      {activeTab === 'users' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+              <h3 className="font-serif font-bold text-slate-900 text-base">System User Accounts</h3>
+              <p className="text-xs text-slate-500">Manage user authorization and access roles across the platform</p>
+            </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search users..."
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-700"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto border border-slate-100 rounded-xl">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50">
+                  <th className="p-3">User</th>
+                  <th className="p-3">Email</th>
+                  <th className="p-3">Current Role</th>
+                  <th className="p-3">Verified</th>
+                  <th className="p-3 text-right">Change Role</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredUsers.map((u) => (
+                  <tr key={u.userId} className="hover:bg-slate-50">
+                    <td className="p-3 font-semibold text-slate-900">{u.firstName} {u.lastName}</td>
+                    <td className="p-3 text-slate-600">{u.email}</td>
+                    <td className="p-3 font-bold text-emerald-800">{u.role}</td>
+                    <td className="p-3">
+                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">
+                        VERIFIED
+                      </span>
+                    </td>
+                    <td className="p-3 text-right">
+                      <select
+                        value={u.role}
+                        onChange={(e) => onUpdateUserRole(u.userId, e.target.value as UserProfile['role'])}
+                        className="text-xs bg-slate-100 border border-slate-200 rounded-lg p-1 font-medium"
+                      >
+                        <option value="Member">Member</option>
+                        <option value="Circle Administrator">Circle Administrator</option>
+                        <option value="Platform Administrator">Platform Administrator</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Audit Logs */}
+      {activeTab === 'audit' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <h3 className="font-serif font-bold text-slate-900 text-base">System Audit Trail</h3>
+            <p className="text-xs text-slate-500">Immutable action logs recorded across all administrators</p>
+          </div>
+
+          <div className="overflow-x-auto border border-slate-100 rounded-xl">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50">
+                  <th className="p-3">Actor</th>
+                  <th className="p-3">Action</th>
+                  <th className="p-3">Target Resource</th>
+                  <th className="p-3">Details</th>
+                  <th className="p-3">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {auditLogs.map((log) => (
+                  <tr key={log.logId} className="hover:bg-slate-50">
+                    <td className="p-3 font-semibold text-slate-900">{log.actorName}</td>
+                    <td className="p-3 font-mono font-bold text-emerald-800">{log.action}</td>
+                    <td className="p-3 text-slate-600">{log.targetResource}</td>
+                    <td className="p-3 text-slate-700">{log.details}</td>
+                    <td className="p-3 text-slate-400 font-mono text-[11px]">
+                      {new Date(log.timestamp).toLocaleString('en-GB')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Support Tickets */}
+      {activeTab === 'tickets' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <h3 className="font-serif font-bold text-slate-900 text-base">Community Support Tickets</h3>
+            <p className="text-xs text-slate-500">Manage member questions and technical help requests</p>
+          </div>
+
+          <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden text-xs">
+            {supportTickets.map((t) => (
+              <div key={t.ticketId} className="p-4 space-y-2 hover:bg-slate-50 transition">
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-slate-900 text-sm">{t.subject}</span>
+                  <select
+                    value={t.status}
+                    onChange={(e) => onUpdateTicketStatus(t.ticketId, e.target.value as SupportTicket['status'])}
+                    className="text-xs font-bold border border-slate-200 rounded-lg p-1 bg-white"
+                  >
+                    <option value="open">OPEN</option>
+                    <option value="in_progress font-bold">IN PROGRESS</option>
+                    <option value="resolved font-bold">RESOLVED</option>
+                    <option value="closed font-bold">CLOSED</option>
+                  </select>
+                </div>
+                <p className="text-slate-600 leading-relaxed">{t.message}</p>
+                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                  <span>From: <strong>{t.userName}</strong> ({t.userEmail})</span>
+                  <span>Category: {t.category}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Settings */}
+      {activeTab === 'settings' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4 max-w-2xl">
+          <h3 className="font-serif font-bold text-slate-900 text-base">Platform Disclaimers & Configuration</h3>
+          
+          {savedNotice && (
+            <div className="p-3 bg-emerald-100 text-emerald-800 rounded-xl text-xs font-semibold">
+              ✓ Platform settings saved successfully!
+            </div>
+          )}
+
+          <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+              <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider text-slate-500">Platform Owner & Governance Identity</h4>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Name</span>
+                  <span className="font-bold text-slate-800">{currentAdmin.name}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Role</span>
+                  <span className="font-mono font-bold text-emerald-800">{currentAdmin.role}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Email</span>
+                  <span className="font-mono text-slate-800">{currentAdmin.email}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[10px]">Phone</span>
+                  <span className="font-mono text-slate-800">{currentAdmin.phone}</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Global Non-Banking Legal Disclaimer Notice</label>
+              <textarea
+                rows={3}
+                value={platformDisclaimer}
+                onChange={(e) => setPlatformDisclaimer(e.target.value)}
+                className="w-full p-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-700"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Default Currency Symbol</label>
+              <input
+                type="text"
+                disabled
+                value="£ (GBP)"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-bold"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="px-6 py-2.5 bg-emerald-800 text-white font-bold rounded-xl shadow transition"
+            >
+              Save Platform Configuration
+            </button>
+          </form>
+        </div>
+      )}
+
+    </div>
+  );
+};

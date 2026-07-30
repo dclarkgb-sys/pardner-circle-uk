@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "users": {
+      "title": "users",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "address": { "type": "string" },
+        "role": { "type": "string", "enum": ["Guest", "Member", "Circle Administrator", "Platform Administrator", "superadmin", "circle_admin"] },
+        "status": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "firstName", "lastName", "email", "role"]
+    },
+    "circles": {
+      "title": "circles",
+      "type": "object",
+      "properties": {
+        "circleId": { "type": "string" },
+        "circleName": { "type": "string" },
+        "description": { "type": "string" },
+        "administratorId": { "type": "string" },
+        "administratorName": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "pending", "active", "completed"] },
+        "contributionAmount": { "type": "number" },
+        "paymentFrequency": { "type": "string", "enum": ["weekly", "fortnightly", "monthly"] },
+        "maximumMembers": { "type": "number" },
+        "currentMembers": { "type": "number" },
+        "currency": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "rotationType": { "type": "string", "enum": ["fixed_order", "random", "bidding"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["circleId", "circleName", "administratorId", "status", "contributionAmount", "paymentFrequency", "maximumMembers", "currency"]
+    },
+    "memberships": {
+      "title": "memberships",
+      "type": "object",
+      "properties": {
+        "circleId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "joinedDate": { "type": "string" },
+        "rotationPosition": { "type": "number" },
+        "handDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "pending_approval", "completed", "withdrawn"] }
+      },
+      "required": ["circleId", "userId", "joinedDate", "status"]
+    },
+    "contributions": {
+      "title": "contributions",
+      "type": "object",
+      "properties": {
+        "contributionId": { "type": "string" },
+        "circleId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "paidDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "paid", "overdue", "late"] },
+        "paymentReference": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["contributionId", "circleId", "memberId", "amount", "dueDate", "status"]
+    },
+    "payouts": {
+      "title": "payouts",
+      "type": "object",
+      "properties": {
+        "payoutId": { "type": "string" },
+        "circleId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "completedDate": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["scheduled", "paid", "pending", "on_hold"] }
+      },
+      "required": ["payoutId", "circleId", "memberId", "scheduledDate", "amount", "status"]
+    },
+    "notifications": {
+      "title": "notifications",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["reminder", "received", "payout", "announcement", "welcome", "system"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["notificationId", "userId", "title", "message", "type", "createdAt"]
+    },
+    "messages": {
+      "title": "messages",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string" },
+        "circleId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "content": { "type": "string" },
+        "type": { "type": "string", "enum": ["chat", "announcement"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["messageId", "circleId", "senderId", "senderName", "content", "createdAt"]
+    },
+    "receipts": {
+      "title": "receipts",
+      "type": "object",
+      "properties": {
+        "receiptId": { "type": "string" },
+        "contributionId": { "type": "string" },
+        "circleId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "memberName": { "type": "string" },
+        "circleName": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "string" },
+        "reference": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["receiptId", "contributionId", "circleId", "memberId", "amount", "date"]
+    },
+    "auditLogs": {
+      "title": "auditLogs",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string" },
+        "actorId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "action": { "type": "string" },
+        "targetResource": { "type": "string" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["logId", "actorId", "action", "timestamp"]
+    },
+    "supportTickets": {
+      "title": "supportTickets",
+      "type": "object",
+      "properties": {
+        "ticketId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "subject": { "type": "string" },
+        "category": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "closed"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ticketId", "userId", "subject", "message", "status", "createdAt"]
+    }
+  }
+}

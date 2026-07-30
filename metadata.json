@@ -1,0 +1,6 @@
+{
+  "name": "Pardner Circle UK",
+  "description": "Community savings circle management platform helping trusted groups organise and track rotating savings circles in the UK.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

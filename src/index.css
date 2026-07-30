@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@layer components {
+  .pcuk-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .pcuk-header.pcuk-stacked {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.5rem;
+  }
+
+  .pcuk-emblem {
+    position: relative;
+    border-radius: 9999px;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border: 2px solid rgba(251, 191, 36, 0.4);
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .pcuk-emblem img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 9999px;
+  }
+
+  .pcuk-title-block {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .pcuk-title {
+    font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    font-size: 1.125rem;
+    color: #ffffff;
+  }
+
+  .pcuk-light .pcuk-title {
+    color: #0f172a;
+  }
+
+  .pcuk-title-highlight {
+    color: #fbbf24;
+    font-weight: 900;
+  }
+
+  .pcuk-light .pcuk-title-highlight {
+    color: #047857;
+  }
+
+  .pcuk-divider {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.6) 0%, rgba(16, 185, 129, 0.4) 100%);
+    margin: 0.2rem 0;
+  }
+
+  .pcuk-light .pcuk-divider {
+    background: linear-gradient(90deg, rgba(4, 120, 87, 0.4) 0%, rgba(217, 119, 6, 0.3) 100%);
+  }
+
+  .pcuk-tagline {
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6ee7b7;
+    white-space: nowrap;
+  }
+
+  .pcuk-light .pcuk-tagline {
+    color: #047857;
+  }
+}
+
