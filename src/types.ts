@@ -92,7 +92,7 @@ export interface Membership {
   status: MembershipStatus;
 }
 
-export type ContributionStatus = 'pending' | 'paid' | 'overdue' | 'late';
+export type ContributionStatus = 'pending' | 'paid' | 'late' | 'verified' | 'overdue';
 
 export interface Contribution {
   contributionId: string;

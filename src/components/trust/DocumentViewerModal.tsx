@@ -29,7 +29,7 @@ export const DocumentViewerModal: React.FC<Props> = ({ document, onClose }) => {
     let fileContent = `==================================================\n`;
     fileContent += `${document.title.toUpperCase()}\n`;
     fileContent += `Pardner Circle UK - Official Platform Document\n`;
-    fileContent += `Platform Owner: Dee (admin@pardnercircleuk.com)\n`;
+    fileContent += `Platform Owner: Pardner Circle UK (admin@pardnercircleuk.com)\n`;
     fileContent += `Date: ${document.createdDate}\n`;
     fileContent += `==================================================\n\n`;
 
@@ -154,7 +154,7 @@ export const DocumentViewerModal: React.FC<Props> = ({ document, onClose }) => {
                 <span className="px-2.5 py-1 bg-emerald-50 text-emerald-900 rounded-full font-bold border border-emerald-200 inline-block mb-1">
                   Verified Vault Document
                 </span>
-                <p className="font-semibold text-slate-700">Platform Owner: Dee (<a href="mailto:admin@pardnercircleuk.com" className="text-emerald-700 hover:underline">admin@pardnercircleuk.com</a>)</p>
+                <p className="font-semibold text-slate-700">Platform Owner: Pardner Circle UK (<a href="mailto:admin@pardnercircleuk.com" className="text-emerald-700 hover:underline">admin@pardnercircleuk.com</a>)</p>
                 <p>Created: {document.createdDate}</p>
                 <p>Doc ID: {document.documentId}</p>
               </div>
@@ -305,7 +305,7 @@ export const DocumentViewerModal: React.FC<Props> = ({ document, onClose }) => {
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] space-y-2">
                     <span className="font-bold text-slate-700 block">Platform Owner & Governance Signature</span>
                     <div className="h-8 border-b border-dashed border-slate-400 font-serif italic text-emerald-900 flex items-end pb-1">
-                      Dee (Platform Owner)
+                      Pardner Circle UK (Platform Owner)
                     </div>
                     <span className="text-[10px] text-slate-500 font-mono">admin@pardnercircleuk.com</span>
                   </div>

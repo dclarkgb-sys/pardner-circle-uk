@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Users, Shield, Lock, Heart, CheckCircle2 } from 'lucide-react';
 import { Logo } from './Logo';
 
@@ -11,7 +12,7 @@ export const Footer: React.FC<Props> = ({ setActiveTab }) => {
     <footer className="bg-slate-950 text-slate-300 pt-12 pb-8 border-t border-slate-800 text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-6">
           
           {/* Brand Info */}
           <div className="space-y-3">
@@ -63,37 +64,44 @@ export const Footer: React.FC<Props> = ({ setActiveTab }) => {
               <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Audit-Ready CSV & Statement Reports</li>
             </ul>
           </div>
+        </div>
 
-          {/* Legal Non-Banking Disclaimer */}
-          <div className="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3 text-[11px]">
-            <h4 className="font-semibold text-amber-400 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5" /> Regulatory Legal Notice
-            </h4>
-            <p className="text-slate-300 leading-relaxed text-[10.5px]">
+        {/* Legal Non-Banking Disclaimer (Full Width Box) */}
+        <div className="pcuk-container bg-slate-900/90 p-4 sm:p-5 rounded-xl border border-slate-800 text-[11px] w-full text-center">
+          <h4 className="font-semibold text-amber-400 inline-flex items-center justify-center gap-1.5 text-xs mb-3 text-center">
+            <Lock className="w-4 h-4" /> Regulatory Legal Notice
+          </h4>
+          
+          <div className="pcuk-compliance max-w-4xl mx-auto">
+            <p className="pcuk-compliance pcuk-text-block text-slate-300 text-[11px] leading-relaxed mb-3">
               Pardner Circle UK is a non‑custodial community savings platform. We do not hold or safeguard customer funds. All contributions and payouts are processed securely through regulated third‑party payment providers (e.g., Stripe) and transferred directly between circle members or organisers. Pardner Circle UK is not a bank, e‑money institution, or investment service, and does not offer loans, credit, or financial returns. Our software provides transparent tracking, automated schedules, digital receipts, and compliance‑ready records for UK rotating savings circles.
             </p>
 
-            <div className="pt-2.5 border-t border-slate-800/80 space-y-0.5 text-[11px]">
-              <p className="font-bold text-amber-300">Platform Owner & Compliance Contact</p>
-              <p><a href="mailto:admin@pardnercircleuk.com" className="text-slate-200 hover:text-amber-400 transition font-mono">admin@pardnercircleuk.com</a></p>
-              <p><a href="tel:07303022024" className="text-slate-200 hover:text-amber-400 transition font-mono">07303 022024</a></p>
-            </div>
+            <p className="pcuk-compliance pcuk-text-block text-slate-300 text-[11px] leading-relaxed mb-3">
+              <strong>Platform Owner:</strong> Pardner Circle UK |{' '}
+              <strong>Compliance:</strong> <a href="mailto:admin@pardnercircleuk.com" className="hover:underline text-amber-400 font-mono">admin@pardnercircleuk.com</a> |{' '}
+              <a href="tel:07303022024" className="hover:underline text-amber-400 font-mono"><strong>07303 022024</strong></a>
+            </p>
           </div>
 
+          <div className="pcuk-compliance pt-2.5 mt-2 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-center gap-1 text-[10.5px]">
+            <p className="pcuk-compliance font-bold text-amber-400">Membership Fee: £4.99/month</p>
+            <p className="pcuk-compliance text-slate-400">Your first circle is free. Membership unlocks unlimited circles and advanced features.</p>
+          </div>
         </div>
 
         <div className="pt-6 border-t border-slate-800/80 flex flex-col md:flex-row items-center justify-between text-slate-400 text-[11px] gap-4">
-          <p>© {new Date().getFullYear()} Pardner Circle UK. All rights reserved.</p>
+          <p className="pcuk-compliance">© {new Date().getFullYear()} Pardner Circle UK. All rights reserved.</p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <button onClick={() => setActiveTab('faqs')} className="hover:text-slate-200">Terms of Service</button>
+          <div className="pcuk-compliance flex gap-4 text-sm text-slate-300 flex-wrap items-center justify-center">
+            <Link to="/terms" className="hover:text-amber-400 transition">Terms of Service</Link>
             <span>•</span>
-            <button onClick={() => setActiveTab('faqs')} className="hover:text-slate-200">Privacy Policy</button>
+            <Link to="/privacy" className="hover:text-amber-400 transition">Privacy Policy</Link>
             <span>•</span>
-            <button onClick={() => setActiveTab('contact')} className="hover:text-amber-400 font-semibold text-slate-200">Support Desk</button>
+            <Link to="/support" className="text-blue-400 underline transition font-semibold hover:text-amber-400">Need Help? Contact Support Desk</Link>
           </div>
 
-          <div className="text-center md:text-right text-[11px] text-slate-400">
+          <div className="pcuk-compliance text-center text-[11px] text-slate-400">
             <span className="font-semibold text-amber-300 block">Platform Owner & Compliance Contact</span>
             <span className="font-mono text-slate-300">admin@pardnercircleuk.com</span>
             <span className="mx-1.5">•</span>

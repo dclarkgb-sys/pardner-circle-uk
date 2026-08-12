@@ -116,7 +116,7 @@ export const AuthModal: React.FC<Props> = ({ initialMode = 'login', onClose, onS
                 </button>
               </div>
               <p className="font-mono text-slate-800 text-[11px]">Email: admin@pardnercircleuk.com</p>
-              <p className="text-[10px] text-slate-500">Platform Owner: Dee | Phone: 07303 022024</p>
+              <p className="pcuk-compliance text-[10px] text-slate-500 mb-0">Platform Owner: Pardner Circle UK | Phone: 07303 022024</p>
             </div>
           )}
 

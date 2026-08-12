@@ -112,7 +112,7 @@ export const CompletionCertificateModal: React.FC<Props> = ({ circle, userProfil
                 <span className="text-[9px] text-emerald-800 font-bold block">🏅 Elite Organiser</span>
               </div>
               <div className="space-y-1 text-right">
-                <span className="font-serif font-bold text-slate-900 block">Dee • Platform Owner</span>
+                <span className="font-serif font-bold text-slate-900 block">Pardner Circle UK • Platform Owner</span>
                 <span className="text-[10px] text-slate-500 block font-mono">admin@pardnercircleuk.com</span>
                 <span className="text-[9px] text-amber-700 font-bold block">ID: PCUK-CERT-{circle.circleId.toUpperCase()}</span>
               </div>

@@ -199,8 +199,8 @@ export const Navbar: React.FC<Props> = ({
               }
               name={
                 (activeRole === 'superadmin' || activeRole === 'Platform Administrator')
-                  ? 'Dee'
-                  : (userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() : 'Dee')
+                  ? 'Pardner Circle UK'
+                  : (userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() : 'Pardner Circle UK')
               }
               email={
                 (activeRole === 'superadmin' || activeRole === 'Platform Administrator')

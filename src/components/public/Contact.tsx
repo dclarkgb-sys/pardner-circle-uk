@@ -94,7 +94,7 @@ export const Contact: React.FC = () => {
                   </div>
                   <div>
                     <span className="block text-[10px] uppercase font-semibold text-emerald-300">Platform Owner</span>
-                    <span className="font-semibold text-white">Dee</span>
+                    <span className="font-semibold text-white">Pardner Circle UK</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

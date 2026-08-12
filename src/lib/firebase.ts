@@ -1,4 +1,4 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from "firebase/app";
 import { 
   getAuth, 
   GoogleAuthProvider, 
@@ -7,7 +7,7 @@ import {
   createUserWithEmailAndPassword, 
   signOut, 
   sendPasswordResetEmail 
-} from 'firebase/auth';
+} from "firebase/auth";
 import { 
   getFirestore, 
   doc, 
@@ -20,33 +20,42 @@ import {
   where, 
   addDoc, 
   orderBy, 
-  onSnapshot 
-} from 'firebase/firestore';
-
-import { getStorage } from 'firebase/storage';
-
-// Import configuration from auto-generated config or fallback
-import firebaseConfigData from '../../firebase-applet-config.json';
+  onSnapshot,
+  deleteDoc,
+  getDocFromServer
+} from "firebase/firestore";
+import { getStorage } from "firebase/storage";
+import { getFunctions } from "firebase/functions";
 
 const firebaseConfig = {
-  apiKey: firebaseConfigData.apiKey,
-  authDomain: firebaseConfigData.authDomain,
-  projectId: firebaseConfigData.projectId,
-  storageBucket: firebaseConfigData.storageBucket,
-  messagingSenderId: firebaseConfigData.messagingSenderId,
-  appId: firebaseConfigData.appId,
+  projectId: "pardner-circle-uk-503715",
+  appId: "1:963533725678:web:37b42dc8f55152c98e38ff",
+  apiKey: "AIzaSyBWfAj60jCHxS4Axbml_EkYmCW4FxcRs8I",
+  authDomain: "pardner-circle-uk-503715.firebaseapp.com",
+  firestoreDatabaseId: "ai-studio-pardnercircleuk-e337a029-09fd-47a6-8110-5ca6c83641d2",
+  storageBucket: "pardner-circle-uk-503715.firebasestorage.app",
+  messagingSenderId: "963533725678",
+  measurementId: "",
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
-// Database ID handling if specified
-export const db = firebaseConfigData.firestoreDatabaseId 
-  ? getFirestore(app, firebaseConfigData.firestoreDatabaseId)
-  : getFirestore(app);
-
 export const auth = getAuth(app);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const storage = getStorage(app);
+export const functions = getFunctions(app);
 export const googleProvider = new GoogleAuthProvider();
+
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error("Please check your Firebase configuration.");
+    }
+  }
+}
+testConnection();
 
 export {
   signInWithPopup,
@@ -64,5 +73,7 @@ export {
   where,
   addDoc,
   orderBy,
-  onSnapshot
+  onSnapshot,
+  deleteDoc
 };
+

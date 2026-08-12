@@ -1,5 +1,5 @@
 import React from 'react';
-import logoImg from '../../assets/images/logo.jpg';
+import officialLogoImg from '../../assets/images/pardner_logo_official_1785806544033.jpg';
 
 interface LogoProps {
   variant?: 'emblem' | 'horizontal' | 'stacked' | 'auto';
@@ -17,7 +17,7 @@ export const Logo: React.FC<LogoProps> = ({
   showTagline = true,
 }) => {
   const isLight = theme === 'light';
-  const imageSrc = logoImg || '/assets/logo-emblem.png';
+  const imageSrc = officialLogoImg || '/logo.jpg';
 
   // Size mappings for emblem
   const emblemSizes = {
@@ -52,8 +52,9 @@ export const Logo: React.FC<LogoProps> = ({
       <div className={`pcuk-emblem ${emblemSizes[size]} ${isLight ? 'border-emerald-700/40' : ''} ${className}`}>
         <img
           src={imageSrc}
-          alt="Pardner Circle UK Logo"
+          alt="Pardner Circle UK Official Emblem Logo"
           referrerPolicy="no-referrer"
+          className="w-full h-full object-cover rounded-full"
         />
       </div>
     );
@@ -66,8 +67,9 @@ export const Logo: React.FC<LogoProps> = ({
       <div className={`pcuk-emblem ${emblemSizes[size]} ${isLight ? 'border-emerald-700/40' : ''}`}>
         <img
           src={imageSrc}
-          alt="Pardner Circle UK Logo"
+          alt="Pardner Circle UK Official Logo"
           referrerPolicy="no-referrer"
+          className="w-full h-full object-cover rounded-full"
         />
       </div>
 

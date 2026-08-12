@@ -21,7 +21,7 @@ export const ReceiptModal: React.FC<Props> = ({ contribution, circleName = 'Pard
 PARDNER CIRCLE UK - OFFICIAL CONTRIBUTION RECEIPT
 =================================================
 Receipt Ref: RCT-${contribution.contributionId}
-Platform Owner: Dee (admin@pardnercircleuk.com)
+Platform Owner: Pardner Circle UK (admin@pardnercircleuk.com)
 Circle Name: ${circleName}
 Member Name: ${contribution.memberName || 'Member'}
 Amount Paid: £${contribution.amount.toFixed(2)}
@@ -75,7 +75,7 @@ Notice: Pardner Circle UK is a non‑custodial community savings platform. We do
             </div>
             <div className="flex justify-between pt-2">
               <span className="text-slate-500">Platform Owner:</span>
-              <span className="font-medium text-slate-900">Dee (<a href="mailto:admin@pardnercircleuk.com" className="text-emerald-700 hover:underline">admin@pardnercircleuk.com</a>)</span>
+              <span className="font-medium text-slate-900">Pardner Circle UK (<a href="mailto:admin@pardnercircleuk.com" className="text-emerald-700 hover:underline">admin@pardnercircleuk.com</a>)</span>
             </div>
             <div className="flex justify-between pt-2">
               <span className="text-slate-500">Circle Name:</span>
@@ -101,7 +101,7 @@ Notice: Pardner Circle UK is a non‑custodial community savings platform. We do
             )}
           </div>
 
-          <p className="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-200 leading-relaxed">
+          <p className="pcuk-compliance text-[11px] text-slate-500 bg-slate-50 p-3 rounded-lg border border-slate-200 leading-relaxed text-center mb-0">
             <strong>Notice:</strong> Pardner Circle UK is a non‑custodial community savings platform. We do not hold or safeguard customer funds. All contributions and payouts are processed securely through regulated third‑party payment providers (e.g., Stripe) and transferred directly between circle members or organisers. Pardner Circle UK is not a bank, e‑money institution, or investment service, and does not offer loans, credit, or financial returns. Our software provides transparent tracking, automated schedules, digital receipts, and compliance‑ready records for UK rotating savings circles.
           </p>
 

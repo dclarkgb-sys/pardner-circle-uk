@@ -45,7 +45,7 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
   onUpdateTicketStatus,
 }) => {
   const currentAdmin = {
-    name: "Dee",
+    name: "Pardner Circle UK",
     email: "admin@pardnercircleuk.com",
     phone: "07303022024",
     role: "superadmin",

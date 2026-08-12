@@ -52,6 +52,16 @@ async function startServer() {
     });
   });
 
+  // Stripe Publishable Key Config Endpoint
+  app.get('/api/stripe-config', (_req, res) => {
+    const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY || process.env.VITE_STRIPE_PUBLISHABLE_KEY || '';
+    res.json({
+      publishableKey: publishableKey.trim(),
+      hasPublishableKey: Boolean(publishableKey && publishableKey.trim().startsWith('pk_')),
+      hasSecretKey: Boolean(process.env.STRIPE_SECRET_KEY && isRealStripeKey(process.env.STRIPE_SECRET_KEY)),
+    });
+  });
+
   // Confirm Payment Endpoint (Frontend confirmation using clientSecret / paymentIntentId)
   app.post('/api/confirm-payment', async (req, res) => {
     try {
@@ -287,6 +297,107 @@ async function startServer() {
     } catch (err: any) {
       console.error('Error creating Stripe payout:', err);
       return res.status(500).json({ error: err.message || 'Failed to process payout' });
+    }
+  });
+
+  // Stripe Create Checkout Session Endpoint (Subscription £4.99/mo)
+  app.post('/api/create-checkout-session', async (req, res) => {
+    try {
+      const { userEmail, userId, priceAmount = 4.99, currency = 'gbp' } = req.body;
+      const stripe = getStripe();
+
+      if (stripe) {
+        try {
+          const session = await stripe.checkout.sessions.create({
+            payment_method_types: ['card'],
+            mode: 'subscription',
+            customer_email: userEmail || undefined,
+            line_items: [
+              {
+                price_data: {
+                  currency: currency.toLowerCase(),
+                  product_data: {
+                    name: 'Pardner Circle UK Membership',
+                    description: 'Unlimited circles, admin dashboard, digital receipts, rotation schedule editor, automated reminders & compliance logs.',
+                  },
+                  unit_amount: Math.round(priceAmount * 100),
+                  recurring: { interval: 'month' },
+                },
+                quantity: 1,
+              },
+            ],
+            metadata: {
+              userId: userId || 'anonymous',
+              plan: 'membership_tier_499'
+            },
+            success_url: `${req.headers.origin || 'http://localhost:3000'}/?membership=active`,
+            cancel_url: `${req.headers.origin || 'http://localhost:3000'}/?membership=cancelled`,
+          });
+
+          return res.json({
+            url: session.url,
+            sessionId: session.id,
+            isSimulated: false,
+          });
+        } catch (stripeErr: any) {
+          console.warn('Stripe checkout session error (falling back to simulation mode):', stripeErr.message);
+          const simSessionId = `cs_sim_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+          return res.json({
+            url: `${req.headers.origin || 'http://localhost:3000'}/?membership=active`,
+            sessionId: simSessionId,
+            isSimulated: true,
+            notice: `Stripe API note: ${stripeErr.message}. Processed via simulated fallback mode.`
+          });
+        }
+      } else {
+        const simSessionId = `cs_sim_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+        return res.json({
+          url: `${req.headers.origin || 'http://localhost:3000'}/?membership=active`,
+          sessionId: simSessionId,
+          isSimulated: true,
+          notice: 'Stripe simulated subscription session (Add valid STRIPE_SECRET_KEY to .env for live Stripe checkout redirect)'
+        });
+      }
+    } catch (err: any) {
+      console.error('Error creating checkout session:', err);
+      return res.status(500).json({ error: err.message || 'Failed to create checkout session' });
+    }
+  });
+
+  // Stripe Create Customer Portal Session Endpoint
+  app.post('/api/create-portal-session', async (req, res) => {
+    try {
+      const { customerId } = req.body;
+      const stripe = getStripe();
+
+      if (stripe && customerId && !customerId.startsWith('cus_sim_')) {
+        try {
+          const portalSession = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: `${req.headers.origin || 'http://localhost:3000'}/`,
+          });
+          return res.json({
+            url: portalSession.url,
+            isSimulated: false,
+          });
+        } catch (stripeErr: any) {
+          console.warn('Stripe portal error (fallback to simulated mode):', stripeErr.message);
+          return res.json({
+            url: `${req.headers.origin || 'http://localhost:3000'}/?portal=manage`,
+            isSimulated: true,
+            notice: `Stripe API note: ${stripeErr.message}.`
+          });
+        }
+      } else {
+        return res.json({
+          url: `${req.headers.origin || 'http://localhost:3000'}/?portal=manage`,
+          isSimulated: true,
+          notice: 'Stripe simulated portal session (Add valid customerId and STRIPE_SECRET_KEY for live customer portal)'
+        });
+      }
+    } catch (err: any) {
+      console.error('Error creating portal session:', err);
+      return res.status(500).json({ error: err.message || 'Failed to create customer portal session' });
     }
   });
 

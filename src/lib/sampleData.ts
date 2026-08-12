@@ -28,9 +28,9 @@ export const SAMPLE_USERS: UserProfile[] = [
   },
   {
     userId: 'user_platform_admin',
-    firstName: 'Dee',
+    firstName: 'Pardner Circle UK',
     lastName: '',
-    name: 'Dee',
+    name: 'Pardner Circle UK',
     email: 'admin@pardnercircleuk.com',
     phone: '07303022024',
     address: '1 Platform Square, London, EC1A 1BB',
@@ -219,11 +219,11 @@ export const SAMPLE_CONTRIBUTIONS: Contribution[] = [
     memberId: 'user_member_1',
     memberName: 'Marcus Campbell',
     amount: 200,
-    dueDate: '2026-01-01',
-    paidDate: '2025-12-29',
-    status: 'paid',
-    paymentReference: 'BANK-REF-88392',
-    notes: 'Paid via direct bank transfer'
+    dueDate: '2026-07-01',
+    paidDate: '2026-06-28',
+    status: 'verified',
+    paymentReference: 'STRIPE-CH-883921',
+    notes: 'Verified via Stripe Auto-Debit & Organiser Receipt'
   },
   {
     contributionId: 'cnt_102',
@@ -231,11 +231,11 @@ export const SAMPLE_CONTRIBUTIONS: Contribution[] = [
     memberId: 'user_member_1',
     memberName: 'Marcus Campbell',
     amount: 200,
-    dueDate: '2026-02-01',
-    paidDate: '2026-01-31',
+    dueDate: '2026-08-01',
+    paidDate: '2026-07-31',
     status: 'paid',
     paymentReference: 'BANK-REF-99210',
-    notes: 'Confirmed by Aisha'
+    notes: 'Paid via Faster Payments'
   },
   {
     contributionId: 'cnt_103',
@@ -243,21 +243,21 @@ export const SAMPLE_CONTRIBUTIONS: Contribution[] = [
     memberId: 'user_member_1',
     memberName: 'Marcus Campbell',
     amount: 200,
-    dueDate: '2026-03-01',
-    paidDate: '2026-02-28',
-    status: 'paid',
-    paymentReference: 'BANK-REF-10332',
-    notes: 'Hand month contribution'
+    dueDate: '2026-09-01',
+    status: 'pending',
+    notes: 'Upcoming monthly contribution round'
   },
   {
     contributionId: 'cnt_104',
     circleId: 'circle_brixton_01',
-    memberId: 'user_member_1',
-    memberName: 'Marcus Campbell',
+    memberId: 'user_admin_1',
+    memberName: 'Aisha Okonkwo',
     amount: 200,
     dueDate: '2026-08-01',
-    status: 'pending',
-    notes: 'Upcoming monthly contribution'
+    paidDate: '2026-07-30',
+    status: 'verified',
+    paymentReference: 'PCUK-VERIFIED-001',
+    notes: 'Organiser self-contribution verified'
   },
   {
     contributionId: 'cnt_105',
@@ -265,10 +265,11 @@ export const SAMPLE_CONTRIBUTIONS: Contribution[] = [
     memberId: 'user_member_2',
     memberName: 'Kofi Mensa',
     amount: 200,
-    dueDate: '2026-07-01',
-    paidDate: '2026-07-02',
+    dueDate: '2026-08-01',
+    paidDate: '2026-08-01',
     status: 'paid',
-    paymentReference: 'BANK-REF-11440'
+    paymentReference: 'BANK-REF-11440',
+    notes: 'Paid on due date'
   },
   {
     contributionId: 'cnt_106',
@@ -276,9 +277,19 @@ export const SAMPLE_CONTRIBUTIONS: Contribution[] = [
     memberId: 'user_member_3',
     memberName: 'Grace Taylor',
     amount: 200,
-    dueDate: '2026-07-01',
-    status: 'overdue',
-    notes: 'Reminder sent on 3rd July'
+    dueDate: '2026-08-01',
+    status: 'late',
+    notes: 'Payment delayed by 2 days, grace period active'
+  },
+  {
+    contributionId: 'cnt_107',
+    circleId: 'circle_brixton_01',
+    memberId: 'user_member_4',
+    memberName: 'David Osei',
+    amount: 200,
+    dueDate: '2026-08-01',
+    status: 'pending',
+    notes: 'Awaiting member transfer confirmation'
   }
 ];
 
@@ -385,7 +396,7 @@ export const SAMPLE_AUDIT_LOGS: AuditLog[] = [
   {
     logId: 'log_3',
     actorId: 'user_platform_admin',
-    actorName: 'Dee',
+    actorName: 'Pardner Circle UK',
     action: 'PLATFORM_SETTINGS_UPDATE',
     targetResource: 'System Settings',
     details: 'Updated global compliance notices and UK non-banking disclaimers.',

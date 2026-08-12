@@ -19,6 +19,7 @@ import { Circle, Membership, Contribution, Message } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { TrustDashboard } from '../trust/TrustDashboard';
 import { CompletionCertificateModal } from '../common/CompletionCertificateModal';
+import { RotationTimeline } from '../circles/RotationTimeline';
 
 interface Props {
   circle: Circle;
@@ -179,58 +180,34 @@ export const CircleDetailsView: React.FC<Props> = ({
         />
       )}
 
-      {/* Tab Content: Roster */}
+      {/* Tab Content: Roster Timeline */}
       {activeTab === 'roster' && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200">
             <div>
-              <h3 className="font-serif font-bold text-slate-900 text-base">Rotation Schedule</h3>
-              <p className="text-xs text-slate-500">Order in which each member receives the full collected pot</p>
+              <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">Member Actions</span>
+              <p className="text-[11px] text-slate-500">Manage membership status for {circle.circleName}</p>
             </div>
             {leaveRequested ? (
-              <span className="text-xs bg-amber-100 text-amber-800 px-3 py-1 rounded-full font-semibold">
+              <span className="text-xs bg-amber-100 text-amber-800 px-3 py-1.5 rounded-full font-semibold">
                 Leave Request Pending Organiser Review
               </span>
             ) : (
               <button
+                type="button"
                 onClick={handleLeave}
-                className="text-xs text-red-600 hover:text-red-700 font-semibold flex items-center gap-1 border border-red-200 hover:bg-red-50 px-3 py-1.5 rounded-xl transition"
+                className="text-xs text-red-600 hover:text-red-700 font-semibold flex items-center gap-1 border border-red-200 hover:bg-red-50 px-3 py-1.5 rounded-xl transition cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" /> Leave Circle
+                <LogOut className="w-3.5 h-3.5" /> Request to Leave Circle
               </button>
             )}
           </div>
 
-          <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden text-xs">
-            {circleMembers.map((m) => {
-              const isMe = m.userId === userProfile?.userId || m.userEmail === userProfile?.email;
-              return (
-                <div 
-                  key={m.userId || m.userEmail}
-                  className={`p-3.5 flex items-center justify-between transition ${
-                    isMe ? 'bg-amber-50/70 border-l-4 border-l-amber-500' : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-emerald-800 text-amber-400 font-bold text-xs flex items-center justify-center shrink-0">
-                      #{m.rotationPosition}
-                    </div>
-                    <div>
-                      <span className="font-semibold text-slate-900 block">
-                        {m.userName || m.userEmail} {isMe && <span className="text-[10px] text-amber-800 bg-amber-200 px-1.5 py-0.5 rounded font-bold ml-1">YOU</span>}
-                      </span>
-                      <span className="text-[11px] text-slate-500">Joined: {m.joinedDate}</span>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Scheduled Hand Date</span>
-                    <span className="font-bold text-emerald-800">{m.handDate || 'TBD'}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <RotationTimeline
+            circle={circle}
+            members={circleMembers}
+            currentUserId={userProfile?.userId}
+          />
         </div>
       )}
 

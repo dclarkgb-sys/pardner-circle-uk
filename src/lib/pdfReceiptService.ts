@@ -64,7 +64,7 @@ export async function generateAndSaveContributionReceipt({
   // Key-Value Rows
   const details = [
     ['Receipt Reference:', receiptRef],
-    ['Platform Owner:', 'Dee (admin@pardnercircleuk.com)'],
+    ['Platform Owner:', 'Pardner Circle UK (admin@pardnercircleuk.com)'],
     ['Contribution Ref ID:', contribution.contributionId],
     ['Member Name:', memberName],
     ['Circle Name:', circleName],

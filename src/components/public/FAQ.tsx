@@ -6,6 +6,10 @@ export const FAQ: React.FC = () => {
 
   const faqs = [
     {
+      q: 'Do I need to pay to use Pardner Circle UK?',
+      a: 'Your first circle is free. Membership (£4.99/month) unlocks unlimited circles, admin tools, receipts, reminders, rotation schedules, and compliance logs.'
+    },
+    {
       q: 'Is Pardner Circle UK a bank, credit union, or financial institution?',
       a: 'Pardner Circle UK is a non‑custodial community savings platform. We do not hold or safeguard customer funds. All contributions and payouts are processed securely through regulated third‑party payment providers (e.g., Stripe) and transferred directly between circle members or organisers. Pardner Circle UK is not a bank, e‑money institution, or investment service, and does not offer loans, credit, or financial returns. Our software provides transparent tracking, automated schedules, digital receipts, and compliance‑ready records for UK rotating savings circles.'
     },

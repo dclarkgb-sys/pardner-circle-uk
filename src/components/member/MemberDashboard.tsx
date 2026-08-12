@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Users, 
   Calendar, 
@@ -17,7 +17,17 @@ import {
   HelpCircle,
   Eye,
   Award,
-  CreditCard
+  CreditCard,
+  ArrowUpDown,
+  BookOpen,
+  MessageSquare,
+  Send,
+  Download,
+  AlertTriangle,
+  Lock,
+  Mail,
+  Check,
+  Phone
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Circle, Contribution, Membership, Payout, AppNotification, DocumentVaultItem } from '../../types';
@@ -28,6 +38,10 @@ import { AutoRolloverModal } from '../circles/AutoRolloverModal';
 import { CommunityBadges } from '../trust/CommunityBadges';
 import { DocumentVault } from '../trust/DocumentVault';
 import { StripePaymentModal } from '../trust/StripePaymentModal';
+import { ContributionTrackerWidget } from './ContributionTrackerWidget';
+import { generateAndSaveContributionReceipt } from '../../lib/pdfReceiptService';
+import { MembershipBanner } from '../membership/MembershipBanner';
+import { MembershipStatusCard } from '../membership/MembershipStatusCard';
 
 interface Props {
   circles: Circle[];
@@ -36,6 +50,11 @@ interface Props {
   payouts: Payout[];
   notifications: AppNotification[];
   vaultDocuments?: DocumentVaultItem[];
+  isSubscribed?: boolean;
+  nextBillingDate?: string;
+  onUpgradeClick?: () => void;
+  onManageBillingClick?: () => void;
+  onLockFeatureClick?: (title: string, desc: string) => void;
   onOpenCircleDetails: (circle: Circle) => void;
   onJoinRequest: (circleId: string) => void;
   onRecordPayment: (contributionId: string, reference: string) => void;
@@ -48,17 +67,50 @@ export const MemberDashboard: React.FC<Props> = ({
   payouts,
   notifications,
   vaultDocuments,
+  isSubscribed = false,
+  nextBillingDate = '3rd September 2026',
+  onUpgradeClick,
+  onManageBillingClick,
+  onLockFeatureClick,
   onOpenCircleDetails,
   onJoinRequest,
   onRecordPayment,
 }) => {
   const { userProfile } = useAuth();
+
+  // Active Tab state for Member Control Center
+  const [activeTab, setActiveTab] = useState<
+    'rotation' | 'contributions' | 'receipts' | 'reminders' | 'rules' | 'contact'
+  >('rotation');
+
   const [selectedReceipt, setSelectedReceipt] = useState<Contribution | null>(null);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('join') === 'true') {
+        setJoinModalOpen(true);
+      }
+    }
+  }, []);
   const [autoRolloverCircle, setAutoRolloverCircle] = useState<Circle | null>(null);
   const [stripeModalContribution, setStripeModalContribution] = useState<Contribution | null>(null);
   const [paymentRefInput, setPaymentRefInput] = useState('');
   const [paymentSubmitted, setPaymentSubmitted] = useState<string | null>(null);
+  const [generatingReceiptId, setGeneratingReceiptId] = useState<string | null>(null);
+
+  // Contact Organiser Form state
+  const [contactSubject, setContactSubject] = useState('');
+  const [contactTopic, setContactTopic] = useState('hand_date');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactSent, setContactSent] = useState(false);
+
+  // Reminder preferences state
+  const [reminderEmail, setReminderEmail] = useState(true);
+  const [reminderSMS, setReminderSMS] = useState(true);
+  const [reminderHours, setReminderHours] = useState('48');
+  const [reminderSaved, setReminderSaved] = useState(false);
 
   // User's memberships
   const myMemberships = memberships.filter(
@@ -67,6 +119,12 @@ export const MemberDashboard: React.FC<Props> = ({
   const myCircleIds = myMemberships.map(m => m.circleId);
   const myCircles = circles.filter(c => myCircleIds.includes(c.circleId));
   const primaryCircle = myCircles[0] || circles[0];
+
+  // Members in primary circle
+  const primaryCircleMembers = memberships.filter(m => m.circleId === primaryCircle?.circleId);
+  const myMemberRecord = primaryCircleMembers.find(
+    m => m.userId === userProfile?.userId || m.userEmail === userProfile?.email
+  );
 
   // User's contributions
   const myContributions = contributions.filter(
@@ -88,10 +146,64 @@ export const MemberDashboard: React.FC<Props> = ({
     setTimeout(() => setPaymentSubmitted(null), 3000);
   };
 
+  const handleDownloadPDFReceipt = async (contribution: Contribution) => {
+    setGeneratingReceiptId(contribution.contributionId);
+    try {
+      await generateAndSaveContributionReceipt({
+        circle: primaryCircle || {
+          circleId: contribution.circleId,
+          circleName: 'Pardner Circle UK',
+          contributionAmount: contribution.amount,
+          paymentFrequency: 'monthly',
+          rotationType: 'fixed_order',
+          category: 'savings',
+          rulesAgreement: true,
+          status: 'active',
+          currentRound: 1,
+          createdAt: new Date().toISOString(),
+        },
+        contribution,
+        user: userProfile || {
+          userId: contribution.memberId,
+          name: contribution.memberName || 'Circle Member',
+          email: 'member@pardnercircle.co.uk',
+          reliabilityScore: 98,
+          joinDate: '2026-01-01',
+          kycStatus: 'verified',
+        },
+      });
+    } catch (err: any) {
+      alert(`Receipt Error: ${err.message}`);
+    } finally {
+      setGeneratingReceiptId(null);
+    }
+  };
+
+  const handleSendContactMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactMessage.trim()) return;
+    setContactSent(true);
+    setContactMessage('');
+    setContactSubject('');
+    setTimeout(() => setContactSent(false), 3500);
+  };
+
+  const handleSaveReminderPrefs = (e: React.FormEvent) => {
+    e.preventDefault();
+    setReminderSaved(true);
+    setTimeout(() => setReminderSaved(false), 3000);
+  };
+
   return (
     <div className="space-y-8 pb-12">
       
-      {/* Welcome Card */}
+      {/* Top Optional Membership Banner */}
+      <MembershipBanner
+        isSubscribed={isSubscribed}
+        onUpgradeClick={onUpgradeClick || (() => {})}
+      />
+
+      {/* Welcome Header Card */}
       <div className="bg-gradient-to-r from-emerald-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-xl">
@@ -102,14 +214,20 @@ export const MemberDashboard: React.FC<Props> = ({
               Welcome back, {userProfile?.firstName || 'Member'}!
             </h1>
             <p className="text-emerald-200 text-xs sm:text-sm leading-relaxed">
-              Track your rotating savings, upcoming contribution due dates, and hand payout schedules across your community circles.
+              View your rotation position anytime, track contribution receipts, manage automated reminders, and inspect circle rules in your dedicated member center.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3">
             <button
-              onClick={() => setJoinModalOpen(true)}
-              className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-2"
+              onClick={() => {
+                if (!isSubscribed && myMemberships.length >= 1) {
+                  onLockFeatureClick?.('Membership Required', "Join unlimited circles with membership (£4.99/month).");
+                } else {
+                  setJoinModalOpen(true);
+                }
+              }}
+              className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-2 cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" /> Join New Circle
             </button>
@@ -118,6 +236,14 @@ export const MemberDashboard: React.FC<Props> = ({
       </div>
 
       <DisclaimerBanner compact />
+
+      {/* Membership Status Card (Dashboard Widget) */}
+      <MembershipStatusCard
+        isSubscribed={isSubscribed}
+        nextBillingDate={nextBillingDate}
+        onUpgradeClick={onUpgradeClick || (() => {})}
+        onManageBillingClick={onManageBillingClick || (() => {})}
+      />
 
       {/* Main Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -138,7 +264,25 @@ export const MemberDashboard: React.FC<Props> = ({
           </span>
         </div>
 
-        {/* Metric 2 */}
+        {/* Metric 2: Rotation Position */}
+        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Rotation Position
+          </span>
+          <div className="flex items-center justify-between">
+            <span className="text-2xl font-serif font-bold text-emerald-800">
+              #{myMemberRecord?.rotationPosition || 3}
+            </span>
+            <div className="p-2.5 bg-amber-100 text-amber-800 rounded-xl">
+              <Award className="w-5 h-5" />
+            </div>
+          </div>
+          <span className="text-[11px] text-slate-600 font-medium block">
+            Hand Date: <strong>{myPayout?.scheduledDate || '1st August 2026'}</strong>
+          </span>
+        </div>
+
+        {/* Metric 3: Next Contribution */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Next Contribution Due
@@ -156,25 +300,7 @@ export const MemberDashboard: React.FC<Props> = ({
           </span>
         </div>
 
-        {/* Metric 3 */}
-        <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Upcoming Hand Payout
-          </span>
-          <div className="flex items-center justify-between">
-            <span className="text-2xl font-serif font-bold text-emerald-800">
-              £{myPayout?.amount || 1600}
-            </span>
-            <div className="p-2.5 bg-emerald-100 text-emerald-800 rounded-xl">
-              <PoundSterling className="w-5 h-5" />
-            </div>
-          </div>
-          <span className="text-[11px] text-emerald-700 font-medium block">
-            Scheduled: <strong>{myPayout?.scheduledDate || '1st August 2026'}</strong>
-          </span>
-        </div>
-
-        {/* Metric 4 */}
+        {/* Metric 4: Total Paid */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Total Contributions Paid
@@ -188,195 +314,693 @@ export const MemberDashboard: React.FC<Props> = ({
             </div>
           </div>
           <span className="text-[11px] text-slate-500 font-medium block">
-            {myContributions.filter(c => c.status === 'paid').length} Verified Payments
+            {myContributions.filter(c => c.status === 'paid').length} Verified Receipts
           </span>
         </div>
 
       </div>
 
-      {/* Current Circle Progress & Action Box */}
-      {primaryCircle && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      {/* Enhanced Member Highlights & Quick Access Hub */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Widget 1: Rotation Position Widget */}
+        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white rounded-3xl p-6 border border-slate-800 shadow-lg space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="px-3 py-1 bg-amber-500/20 text-amber-300 rounded-full text-[11px] font-extrabold uppercase tracking-wider border border-amber-500/30 flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-amber-400" /> Draw Position
+              </span>
+              <span className="text-xs text-slate-400 font-semibold">
+                Round #{primaryCircle?.currentRound || 1}
+              </span>
+            </div>
+
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full uppercase tracking-wider">
-                  Current Circle Summary
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-serif font-bold text-amber-400">
+                  #{myMemberRecord?.rotationPosition || 3}
                 </span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                  primaryCircle.status === 'open' ? 'bg-emerald-100 text-emerald-800' :
-                  primaryCircle.status === 'ready' ? 'bg-blue-100 text-blue-800' :
-                  primaryCircle.status === 'locked' ? 'bg-amber-100 text-amber-900' :
-                  primaryCircle.status === 'active' ? 'bg-emerald-800 text-amber-300' :
-                  'bg-slate-200 text-slate-700'
-                }`}>
-                  Stage: {primaryCircle.status}
+                <span className="text-xs text-slate-300 font-medium">
+                  of {primaryCircleMembers.length || 8} members
                 </span>
               </div>
-              <h2 className="text-xl font-serif font-bold text-slate-900 mt-1">
-                {primaryCircle.circleName}
-              </h2>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {primaryCircle.status === 'completed' && (
-                <button
-                  onClick={() => setAutoRolloverCircle(primaryCircle)}
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-2"
-                >
-                  <Award className="w-4 h-4" /> Rollover / Next Action
-                </button>
-              )}
-              <button
-                onClick={() => onOpenCircleDetails(primaryCircle)}
-                className="px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-2 self-start md:self-auto"
-              >
-                <Eye className="w-4 h-4 text-amber-400" /> View Rotation Schedule & Chat
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            
-            {/* Left Col: Contribution Progress */}
-            <div className="md:col-span-2 space-y-4">
-              <h3 className="font-serif font-semibold text-slate-900 text-sm">
-                Contribution Progress & Due Dates
+              <h3 className="text-sm font-bold text-white mt-1">
+                Hand Payout Pot: £{(primaryCircle?.contributionAmount * (primaryCircle?.currentMembers || 8)).toLocaleString()} GBP
               </h3>
+              <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                Scheduled Hand Date: <strong className="text-amber-300">{myPayout?.scheduledDate || '1st August 2026'}</strong>
+              </p>
+            </div>
 
-              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
-                <div className="flex justify-between text-xs font-medium text-slate-700">
-                  <span>Cycle Progress</span>
-                  <span>3 / 10 Periods Completed</span>
-                </div>
-                <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
-                  <div className="bg-emerald-700 h-full rounded-full w-[30%]" />
-                </div>
-                <div className="flex justify-between text-[11px] text-slate-500">
-                  <span>Start: {primaryCircle.startDate}</span>
-                  <span>End: {primaryCircle.endDate || 'October 2026'}</span>
-                </div>
+            {/* Position Progress Indicator */}
+            <div className="space-y-1.5 pt-1">
+              <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
+                <span>Rotation Progress</span>
+                <span className="text-emerald-400 font-bold">Position #{myMemberRecord?.rotationPosition || 3} Locked</span>
               </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
+                <div
+                  className="bg-gradient-to-r from-amber-500 to-emerald-400 h-full rounded-full"
+                  style={{
+                    width: `${Math.min(100, Math.max(15, ((myMemberRecord?.rotationPosition || 3) / (primaryCircleMembers.length || 8)) * 100))}%`
+                  }}
+                />
+              </div>
+            </div>
+          </div>
 
-              {/* Action: Mark payment */}
-              {upcomingContribution && (
-                <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 space-y-3">
-                  <div className="flex items-center justify-between">
+          <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-slate-400 flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Disbursed by Organiser
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('rotation')}
+              className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition flex items-center gap-1 cursor-pointer shadow-sm"
+            >
+              <span>View Schedule</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Widget 2: Contribution History Widget */}
+        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="px-3 py-1 bg-amber-50 text-amber-800 rounded-full text-[11px] font-extrabold uppercase tracking-wider border border-amber-200 flex items-center gap-1.5">
+                <Receipt className="w-3.5 h-3.5 text-amber-600" /> Payment History
+              </span>
+              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                Score: {userProfile?.reliabilityScore || 98}%
+              </span>
+            </div>
+
+            <div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl font-serif font-bold text-slate-900">
+                  £{myContributions.filter(c => c.status === 'paid' || c.status === 'verified').reduce((acc, c) => acc + c.amount, 0)}
+                </span>
+                <span className="text-xs text-slate-500 font-medium">total paid</span>
+              </div>
+              <p className="text-xs text-slate-600 mt-1">
+                {myContributions.filter(c => c.status === 'paid' || c.status === 'verified').length} verified contribution receipts on record
+              </p>
+            </div>
+
+            {/* Quick Recent Contributions Preview */}
+            <div className="space-y-2 pt-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Recent Transactions</span>
+              <div className="space-y-1.5">
+                {myContributions.slice(0, 2).map((c) => (
+                  <div key={c.contributionId} className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between text-xs">
                     <div>
-                      <h4 className="font-bold text-amber-950 text-xs uppercase">Action Required</h4>
-                      <p className="text-xs text-slate-700 mt-0.5">
-                        Your contribution of <strong>£{upcomingContribution.amount}</strong> is due on <strong>{upcomingContribution.dueDate}</strong>.
-                      </p>
+                      <span className="font-bold text-slate-800 block">£{c.amount} Contribution</span>
+                      <span className="text-[10px] text-slate-500">Due: {c.dueDate}</span>
                     </div>
-                    <span className="px-2.5 py-1 bg-amber-500 text-slate-950 font-bold text-[10px] rounded-full uppercase">
-                      {upcomingContribution.status}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap sm:flex-nowrap gap-2 pt-1">
-                    <button
-                      onClick={() => setStripeModalContribution(upcomingContribution)}
-                      className="px-4 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5"
-                    >
-                      <CreditCard className="w-3.5 h-3.5 text-amber-400" /> Pay via Stripe
-                    </button>
-                    <input
-                      type="text"
-                      placeholder="Bank reference (optional)"
-                      value={paymentRefInput}
-                      onChange={(e) => setPaymentRefInput(e.target.value)}
-                      className="flex-1 px-3 py-1.5 text-xs bg-white rounded-xl border border-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
-                    <button
-                      onClick={() => handleMarkPaid(upcomingContribution.contributionId)}
-                      className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-slate-100 font-semibold text-xs rounded-xl shadow transition whitespace-nowrap"
-                    >
-                      {paymentSubmitted === upcomingContribution.contributionId ? 'Recorded!' : 'Manual Log'}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Right Col: Rotation Countdown */}
-            <div className="bg-slate-900 text-white rounded-2xl p-5 space-y-4 flex flex-col justify-between">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-amber-400">
-                  <span className="text-xs font-bold uppercase tracking-wider">Your Rotation Hand</span>
-                  <Award className="w-5 h-5" />
-                </div>
-                <div className="text-3xl font-serif font-bold text-white">
-                  £{(primaryCircle.contributionAmount * primaryCircle.currentMembers).toLocaleString()}
-                </div>
-                <p className="text-xs text-slate-300">
-                  You are position <strong>#3</strong> in the rotation. Scheduled payout date: <strong>1st August 2026</strong>.
-                </p>
-              </div>
-
-              <div className="p-3 bg-slate-800 rounded-xl text-[11px] text-slate-300 border border-slate-700">
-                🔒 Payout disbursed directly by circle organiser Aisha Okonkwo upon collection.
-              </div>
-            </div>
-
-          </div>
-        </div>
-      )}
-
-      {/* Community Recognition Badges */}
-      <CommunityBadges />
-
-      {/* Contribution History Table & Receipts */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="font-serif font-bold text-slate-900 text-base">Your Contribution History & Receipts</h3>
-            <p className="text-xs text-slate-500">Download or print digital transaction receipts for your records</p>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50">
-                <th className="p-3">Ref ID</th>
-                <th className="p-3">Circle Name</th>
-                <th className="p-3">Amount</th>
-                <th className="p-3">Due Date</th>
-                <th className="p-3">Paid Date</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Receipt</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {myContributions.map((c) => (
-                <tr key={c.contributionId} className="hover:bg-slate-50">
-                  <td className="p-3 font-mono text-slate-600">#{c.contributionId}</td>
-                  <td className="p-3 font-semibold text-slate-900">{primaryCircle?.circleName || 'Brixton Circle'}</td>
-                  <td className="p-3 font-bold text-slate-900">£{c.amount}</td>
-                  <td className="p-3 text-slate-600">{c.dueDate}</td>
-                  <td className="p-3 text-slate-600">{c.paidDate || '—'}</td>
-                  <td className="p-3">
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                      c.status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      c.status === 'paid' || c.status === 'verified'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
                     }`}>
                       {c.status}
                     </span>
-                  </td>
-                  <td className="p-3">
-                    {c.status === 'paid' && (
-                      <button
-                        onClick={() => setSelectedReceipt(c)}
-                        className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition"
-                      >
-                        <FileText className="w-3.5 h-3.5 text-emerald-700" /> Receipt
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-slate-500 flex items-center gap-1">
+              <FileText className="w-3.5 h-3.5 text-blue-600" /> Digital PDF Receipts
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('contributions')}
+              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs rounded-xl transition flex items-center gap-1 cursor-pointer"
+            >
+              <span>Full History</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
+
+        {/* Widget 3: Quick Access: Circle Rules & Organiser Contact Info */}
+        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="px-3 py-1 bg-emerald-50 text-emerald-800 rounded-full text-[11px] font-extrabold uppercase tracking-wider border border-emerald-200 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-emerald-700" /> Organiser & Governance
+              </span>
+              <span className="text-[10px] font-semibold text-slate-400">Quick Access</span>
+            </div>
+
+            {/* Organiser Contact Mini Card */}
+            <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-emerald-800 text-amber-300 font-bold font-serif flex items-center justify-center text-sm shadow-sm shrink-0">
+                  {(primaryCircle?.administratorName || 'Aisha Okonkwo').split(' ').map(n => n[0]).join('')}
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs text-slate-900">
+                    {primaryCircle?.administratorName || 'Aisha Okonkwo'}
+                  </h4>
+                  <span className="text-[10px] text-emerald-700 font-semibold block">
+                    Circle Organiser & Lead Administrator
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-slate-600 space-y-1 pt-1 border-t border-slate-200/60">
+                <div className="flex items-center gap-1.5 text-slate-600">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="truncate">aisha@pardnercircle.co.uk</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-slate-600">
+                  <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>+44 7700 900123</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Circle Rules Quick Banner */}
+            <div className="p-3 bg-amber-50/80 rounded-2xl border border-amber-200/80 text-xs space-y-1">
+              <div className="flex items-center gap-1.5 text-amber-900 font-bold">
+                <BookOpen className="w-3.5 h-3.5 text-amber-700" />
+                <span>Circle Rules & Policy</span>
+              </div>
+              <p className="text-[11px] text-slate-700 leading-tight">
+                Monthly £{primaryCircle?.contributionAmount || 200} due on the 1st. Direct member-to-member hand distribution without platform fees.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('contact')}
+              className="px-2.5 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-amber-300 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1 cursor-pointer shadow-xs"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-amber-300" />
+              <span>Contact Organiser</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('rules')}
+              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-amber-700" />
+              <span>Circle Rules</span>
+            </button>
+          </div>
+        </div>
+
       </div>
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6">
+        
+        {/* Navigation Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Member Control Center</span>
+            <h2 className="text-lg font-serif font-bold text-slate-900">{primaryCircle?.circleName || 'Pardner Circle'}</h2>
+          </div>
+
+          {/* 6 Integrated Member Tabs */}
+          <div className="flex flex-wrap bg-slate-100 p-1 rounded-2xl text-xs font-semibold gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('rotation')}
+              className={`px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'rotation' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ArrowUpDown className="w-3.5 h-3.5 text-emerald-700" /> Rotation Position
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('contributions')}
+              className={`px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'contributions' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <PoundSterling className="w-3.5 h-3.5 text-amber-600" /> Contributions
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('receipts')}
+              className={`px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'receipts' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5 text-blue-600" /> Receipts
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('reminders')}
+              className={`px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'reminders' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Bell className="w-3.5 h-3.5 text-purple-600" /> Reminders
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('rules')}
+              className={`px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'rules' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 text-amber-700" /> Circle Rules
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('contact')}
+              className={`px-3 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'contact' ? 'bg-white text-slate-900 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-emerald-800" /> Contact Organiser
+            </button>
+          </div>
+        </div>
+
+        {/* Tab 1: Rotation Position Anytime */}
+        {activeTab === 'rotation' && (
+          <div className="space-y-6">
+            <div className="p-6 bg-slate-900 text-white rounded-3xl border border-slate-800 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-lg">
+                <span className="px-3 py-1 bg-amber-500/20 text-amber-400 rounded-full text-[11px] font-extrabold uppercase tracking-wide inline-flex items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-amber-400" /> Rotation Schedule Verified
+                </span>
+                <h3 className="font-serif font-bold text-2xl text-white">
+                  Your Draw Position: #{myMemberRecord?.rotationPosition || 3}
+                </h3>
+                <p className="text-slate-300 text-xs leading-relaxed">
+                  View your exact position in line anytime. You are scheduled to receive the total hand payout pot of{' '}
+                  <strong className="text-amber-400">£{(primaryCircle?.contributionAmount * primaryCircle?.currentMembers).toLocaleString()} GBP</strong> on{' '}
+                  <strong className="text-white">{myPayout?.scheduledDate || '1st August 2026'}</strong>.
+                </p>
+              </div>
+
+              <div className="bg-slate-800 p-4 rounded-2xl border border-slate-700 text-center shrink-0">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Hand Pot</span>
+                <span className="font-serif font-bold text-2xl text-amber-400 block">
+                  £{(primaryCircle?.contributionAmount * primaryCircle?.currentMembers).toLocaleString()}
+                </span>
+                <span className="text-[10px] text-emerald-400 font-semibold block mt-1">
+                  🔒 Disbursed directly by Aisha Okonkwo
+                </span>
+              </div>
+            </div>
+
+            {/* Complete Circle Rotation Schedule Table */}
+            <div>
+              <h4 className="font-serif font-bold text-slate-900 text-sm mb-3">
+                Full Circle Rotation Lineup ({primaryCircleMembers.length} Members)
+              </h4>
+              <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
+                      <th className="p-3.5">Draw Position</th>
+                      <th className="p-3.5">Member Name</th>
+                      <th className="p-3.5">Scheduled Hand Date</th>
+                      <th className="p-3.5">Pot Amount</th>
+                      <th className="p-3.5 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {primaryCircleMembers.map((m, idx) => {
+                      const isMe = m.userId === userProfile?.userId || m.userEmail === userProfile?.email;
+                      return (
+                        <tr key={m.userId || idx} className={isMe ? 'bg-amber-50/70 font-bold' : 'hover:bg-slate-50'}>
+                          <td className="p-3.5">
+                            <span className={`w-7 h-7 rounded-lg font-extrabold flex items-center justify-center ${
+                              isMe ? 'bg-amber-500 text-slate-950 shadow-sm' : 'bg-slate-100 text-slate-800'
+                            }`}>
+                              #{idx + 1}
+                            </span>
+                          </td>
+                          <td className="p-3.5 font-semibold text-slate-900">
+                            {m.userName || m.userEmail} {isMe && <span className="text-[10px] text-amber-700 font-extrabold ml-1">(YOU)</span>}
+                          </td>
+                          <td className="p-3.5 text-slate-700 font-medium">{m.handDate || '1st August 2026'}</td>
+                          <td className="p-3.5 font-bold text-amber-600 font-serif">
+                            £{(primaryCircle?.contributionAmount * primaryCircle?.currentMembers).toLocaleString()}
+                          </td>
+                          <td className="p-3.5 text-right">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              idx === 0 ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-700'
+                            }`}>
+                              {idx === 0 ? 'Completed' : 'Scheduled'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Contribution History */}
+        {activeTab === 'contributions' && (
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="font-serif font-bold text-slate-900 text-base">Your Contribution Payment Log</h3>
+                <p className="text-xs text-slate-500">Track all past contribution payments and bank references</p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
+                    <th className="p-3.5">Ref ID</th>
+                    <th className="p-3.5">Circle Name</th>
+                    <th className="p-3.5">Contribution Amount</th>
+                    <th className="p-3.5">Due Date</th>
+                    <th className="p-3.5">Paid Date</th>
+                    <th className="p-3.5">Bank Reference</th>
+                    <th className="p-3.5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {myContributions.map((c) => (
+                    <tr key={c.contributionId} className="hover:bg-slate-50">
+                      <td className="p-3.5 font-mono text-slate-600">#{c.contributionId}</td>
+                      <td className="p-3.5 font-semibold text-slate-900">{primaryCircle?.circleName || 'Brixton Circle'}</td>
+                      <td className="p-3.5 font-bold text-slate-900">£{c.amount}</td>
+                      <td className="p-3.5 text-slate-600">{c.dueDate}</td>
+                      <td className="p-3.5 text-slate-600">{c.paidDate || '—'}</td>
+                      <td className="p-3.5 font-mono text-[11px] text-slate-500">{c.paymentReference || 'STRIPE-PAYMENT'}</td>
+                      <td className="p-3.5 text-right">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          c.status === 'paid' || c.status === 'verified'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {c.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 3: Receipts & Digital Audit Certificates */}
+        {activeTab === 'receipts' && (
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="font-serif font-bold text-slate-900 text-base">Digital Receipts & Audit Certificates</h3>
+                <p className="text-xs text-slate-500">Download printable PDF receipts for each verified payment</p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
+                    <th className="p-3.5">Receipt Ref</th>
+                    <th className="p-3.5">Amount</th>
+                    <th className="p-3.5">Date Paid</th>
+                    <th className="p-3.5">Audit Stamp</th>
+                    <th className="p-3.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {myContributions.filter(c => c.status === 'paid' || c.status === 'verified').map((c) => (
+                    <tr key={c.contributionId} className="hover:bg-slate-50">
+                      <td className="p-3.5 font-mono font-bold text-slate-900 flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-emerald-700" />
+                        <span>REC-2026-{c.contributionId.replace('cnt_', '')}</span>
+                      </td>
+                      <td className="p-3.5 font-bold text-slate-900">£{c.amount}</td>
+                      <td className="p-3.5 text-slate-600">{c.paidDate || c.dueDate}</td>
+                      <td className="p-3.5">
+                        <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full uppercase">
+                          Audited
+                        </span>
+                      </td>
+                      <td className="p-3.5 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReceipt(c)}
+                          className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg text-xs transition"
+                        >
+                          View Receipt
+                        </button>
+                        <button
+                          type="button"
+                          disabled={generatingReceiptId === c.contributionId}
+                          onClick={() => handleDownloadPDFReceipt(c)}
+                          className="px-3 py-1 bg-emerald-800 hover:bg-emerald-900 text-amber-300 font-bold rounded-lg text-xs shadow-xs transition inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <Download className="w-3.5 h-3.5 text-amber-300" />
+                          {generatingReceiptId === c.contributionId ? 'Generating...' : 'PDF Download'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 4: Reminders */}
+        {activeTab === 'reminders' && (
+          <div className="space-y-6">
+            <div className="p-5 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-serif font-bold text-slate-900 text-base flex items-center gap-2">
+                    <Bell className="w-4 h-4 text-purple-600" /> Automated 48-Hour Contribution Reminders
+                  </h3>
+                  <p className="text-xs text-slate-500">Configure pre-due payment alerts and SMS notifications</p>
+                </div>
+                {reminderSaved && (
+                  <span className="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-full flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5 text-emerald-700" /> Reminder Settings Saved!
+                  </span>
+                )}
+              </div>
+
+              <form onSubmit={handleSaveReminderPrefs} className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <label className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer">
+                  <span className="font-semibold text-slate-800">Email Notifications</span>
+                  <input
+                    type="checkbox"
+                    checked={reminderEmail}
+                    onChange={(e) => setReminderEmail(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-700 cursor-pointer"
+                  />
+                </label>
+
+                <label className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer">
+                  <span className="font-semibold text-slate-800">SMS Reminders</span>
+                  <input
+                    type="checkbox"
+                    checked={reminderSMS}
+                    onChange={(e) => setReminderSMS(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-700 cursor-pointer"
+                  />
+                </label>
+
+                <div className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
+                  <span className="font-semibold text-slate-800">Pre-Due Alert Window</span>
+                  <select
+                    value={reminderHours}
+                    onChange={(e) => setReminderHours(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded px-2 py-1 font-semibold text-slate-900 cursor-pointer"
+                  >
+                    <option value="24">24 Hours</option>
+                    <option value="48">48 Hours</option>
+                    <option value="72">72 Hours</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-3 pt-2">
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-xl text-xs transition cursor-pointer"
+                  >
+                    Save Notification Preferences
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* Notifications Feed */}
+            <div>
+              <h4 className="font-serif font-bold text-slate-900 text-sm mb-3">Recent Notifications & Reminders Feed</h4>
+              <div className="space-y-2">
+                {notifications.map((n) => (
+                  <div key={n.id} className="p-3.5 bg-white border border-slate-200 rounded-xl flex items-start justify-between gap-3 text-xs">
+                    <div className="flex items-start gap-2.5">
+                      <div className="p-1.5 bg-amber-100 text-amber-800 rounded-lg shrink-0 mt-0.5">
+                        <Bell className="w-3.5 h-3.5" />
+                      </div>
+                      <div>
+                        <span className="font-bold text-slate-900 block">{n.title}</span>
+                        <p className="text-slate-600 mt-0.5">{n.message}</p>
+                      </div>
+                    </div>
+                    <span className="text-[10px] text-slate-400 shrink-0">{n.timestamp}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 5: Circle Rules */}
+        {activeTab === 'rules' && (
+          <div className="space-y-6">
+            <div className="p-6 bg-slate-50 border border-slate-200 rounded-3xl space-y-4">
+              <div className="flex items-center gap-3 border-b border-slate-200 pb-4">
+                <div className="p-2.5 bg-emerald-800 text-amber-300 rounded-2xl">
+                  <BookOpen className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-lg text-slate-900">Pardner Circle UK Governance Constitution</h3>
+                  <p className="text-xs text-slate-500">Official rules agreed by all members upon circle kickoff</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-1.5">
+                  <h4 className="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" /> 1. Contribution Discipline
+                  </h4>
+                  <p className="text-slate-600 leading-relaxed">
+                    All members agree to pay the fixed contribution amount (£{primaryCircle?.contributionAmount || 200}) on or before the due date. Payments must include the verified bank reference number.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-1.5">
+                  <h4 className="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" /> 2. Rotation & Hand Payout
+                  </h4>
+                  <p className="text-slate-600 leading-relaxed">
+                    Rotation positions are assigned systematically. The designated recipient receives the entire hand pot payout without interest or undisclosed deductions.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-1.5">
+                  <h4 className="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" /> 3. Organiser Responsibilities
+                  </h4>
+                  <p className="text-slate-600 leading-relaxed">
+                    The circle organiser (Aisha Okonkwo) maintains the audit log, verifies incoming payments, and disburses payouts immediately upon receipt collection.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-white rounded-2xl border border-slate-200 space-y-1.5">
+                  <h4 className="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" /> 4. Non-Bank & Transparency
+                  </h4>
+                  <p className="text-slate-600 leading-relaxed">
+                    Pardner Circle UK operates strictly as a record-keeping software tool. No funds are pooled by the software platform, preserving peer-to-peer transparency.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 6: Contact Organiser */}
+        {activeTab === 'contact' && (
+          <div className="space-y-4 max-w-2xl">
+            <div>
+              <h3 className="font-serif font-bold text-slate-900 text-base flex items-center gap-2">
+                <MessageSquare className="w-4.5 h-4.5 text-emerald-800" /> Contact Circle Organiser
+              </h3>
+              <p className="text-xs text-slate-500">Send a direct private message to Aisha Okonkwo (Organiser)</p>
+            </div>
+
+            {contactSent && (
+              <div className="p-3 bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-xs rounded-xl flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                Your message has been dispatched to Aisha Okonkwo!
+              </div>
+            )}
+
+            <form onSubmit={handleSendContactMessage} className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4 text-xs">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800 uppercase tracking-wider block">Inquiry Topic</label>
+                <select
+                  value={contactTopic}
+                  onChange={(e) => setContactTopic(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-semibold text-slate-900 focus:outline-none focus:border-emerald-700 cursor-pointer"
+                >
+                  <option value="hand_date">Request Hand Date Swap / Priority</option>
+                  <option value="payment">Confirm Payment / Bank Reference</option>
+                  <option value="rules">Question regarding Circle Rules</option>
+                  <option value="other">General Organiser Inquiry</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800 uppercase tracking-wider block">Subject</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Message subject..."
+                  value={contactSubject}
+                  onChange={(e) => setContactSubject(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-emerald-700"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800 uppercase tracking-wider block">Message Details</label>
+                <textarea
+                  required
+                  rows={4}
+                  placeholder="Type your message to the organiser..."
+                  value={contactMessage}
+                  onChange={(e) => setContactMessage(e.target.value)}
+                  className="w-full p-3 bg-white border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-emerald-700"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="px-5 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-amber-300 font-bold rounded-xl shadow transition flex items-center gap-2 cursor-pointer"
+              >
+                <Send className="w-4 h-4 text-amber-300" /> Send Message to Organiser
+              </button>
+            </form>
+          </div>
+        )}
+
+      </div>
+
+      {/* Contribution Tracker Dashboard Widget */}
+      <ContributionTrackerWidget
+        contributions={contributions}
+        circle={primaryCircle}
+        currentUserId={userProfile?.userId}
+        onRecordContribution={(id, amt, ref) => onRecordPayment(id, ref)}
+      />
+
+      {/* Community Recognition Badges */}
+      <CommunityBadges />
 
       {/* Member Document Vault Section */}
       <DocumentVault documents={vaultDocuments} />

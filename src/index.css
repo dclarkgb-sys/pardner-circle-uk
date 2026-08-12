@@ -1,6 +1,136 @@
 @import "tailwindcss";
 
 @layer components {
+  /* Primary Button */
+  .pcuk-button-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background-color: #f59e0b;
+    color: #020617;
+    font-weight: 700;
+    font-size: 0.875rem;
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.2);
+    transition: all 0.2s ease-in-out;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+  }
+
+  .pcuk-button-primary:hover {
+    background-color: #fbbf24;
+    box-shadow: 0 10px 20px -3px rgba(245, 158, 11, 0.35);
+  }
+
+  .pcuk-button-primary:active {
+    transform: translateY(1px);
+  }
+
+  /* Secondary Button */
+  .pcuk-button-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background-color: rgba(6, 78, 59, 0.9);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.875rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(16, 185, 129, 0.6);
+    transition: all 0.2s ease-in-out;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .pcuk-button-secondary:hover {
+    background-color: #065f46;
+    border-color: #34d399;
+  }
+
+  .pcuk-button-secondary:active {
+    transform: translateY(1px);
+  }
+
+  .pcuk-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem;
+  }
+
+  /* Section spacing */
+  .pcuk-section {
+    margin-top: 3rem;
+    margin-bottom: 3rem;
+  }
+
+  /* Text block spacing */
+  .pcuk-text-block {
+    margin-bottom: 1.5rem;
+    line-height: 1.65;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  /* Top bar spacing (fixes View as: Guest overlap) */
+  .pcuk-topbar {
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  /* Filters + results spacing */
+  .pcuk-filters {
+    margin-bottom: 2rem;
+  }
+
+  .pcuk-results {
+    margin-top: 2rem;
+  }
+
+  /* Testimonials */
+  .pcuk-testimonial {
+    padding: 1.5rem;
+    background: #0f172a;
+    border-radius: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Footer spacing */
+  .pcuk-footer {
+    margin-top: 4rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .pcuk-compliance {
+    margin-bottom: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: #94a3b8;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    text-align: center !important;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    white-space: normal !important;
+  }
+
+  .pcuk-compliance,
+  .pcuk-compliance p,
+  .pcuk-compliance span,
+  .pcuk-compliance div,
+  p.pcuk-compliance {
+    text-align: center !important;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: normal !important;
+  }
+
   .pcuk-header {
     display: flex;
     align-items: center;

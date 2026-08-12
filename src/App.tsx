@@ -23,6 +23,11 @@ import {
   SAMPLE_USERS 
 } from './lib/sampleData';
 
+import { 
+  sendAnnouncementEmailNotification, 
+  sendRoleChangeEmailNotification 
+} from './services/emailNotificationService';
+
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { Hero } from './components/public/Hero';
@@ -47,6 +52,9 @@ import { SecurityRuleTester } from './components/testing/SecurityRuleTester';
 import { DEFAULT_VAULT_DOCUMENTS } from './components/trust/DocumentVault';
 import { generateAndSaveContributionReceipt } from './lib/pdfReceiptService';
 import { DocumentVaultItem } from './types';
+import { MembershipPaywallModal } from './components/membership/MembershipPaywallModal';
+import { MembershipUpgradeModal } from './components/membership/MembershipUpgradeModal';
+import { FreeVsMembershipSection } from './components/membership/FreeVsMembershipSection';
 
 function MainContent() {
   const { activeRole, userProfile } = useAuth();
@@ -72,6 +80,16 @@ function MainContent() {
   };
 
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
+
+  // Membership & Paywall State
+  const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
+  const [nextBillingDate, setNextBillingDate] = useState<string>('3rd September 2026');
+  const [paywallModalOpen, setPaywallModalOpen] = useState<boolean>(false);
+  const [paywallReason, setPaywallReason] = useState<{ title: string; desc: string }>({
+    title: 'Membership Required',
+    desc: 'Activate membership (£4.99/month) to unlock unlimited circles and advanced features.'
+  });
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState<boolean>(false);
 
   // Application Collections State
   const [circles, setCircles] = useState<Circle[]>(SAMPLE_CIRCLES);
@@ -127,6 +145,17 @@ function MainContent() {
   };
 
   const handleCreateCircle = (newCircle: Partial<Circle>) => {
+    // Free Tier Limit Check: User can create 1 free circle
+    const myCreatedCirclesCount = circles.filter(c => c.administratorId === (userProfile?.userId || 'user_admin_1')).length;
+    if (!isSubscribed && myCreatedCirclesCount >= 1) {
+      setPaywallReason({
+        title: "Membership Required",
+        desc: "You've reached your free circle limit. Activate membership (£4.99/month) to create unlimited circles."
+      });
+      setPaywallModalOpen(true);
+      return;
+    }
+
     const created = newCircle as Circle;
     setCircles(prev => [created, ...prev]);
     
@@ -157,6 +186,17 @@ function MainContent() {
   };
 
   const handleJoinRequest = (circleId: string) => {
+    // Free Tier Limit Check: User can join 1 free circle
+    const myJoinedCount = memberships.filter(m => m.userId === (userProfile?.userId || 'user_member_1')).length;
+    if (!isSubscribed && myJoinedCount >= 1) {
+      setPaywallReason({
+        title: "Membership Required",
+        desc: "Join unlimited circles with membership (£4.99/month)."
+      });
+      setPaywallModalOpen(true);
+      return;
+    }
+
     const target = circles.find(c => c.circleId === circleId);
     const newMem: Membership = {
       membershipId: `mem_${Date.now()}`,
@@ -275,7 +315,7 @@ function MainContent() {
     setMessages(prev => [...prev, msg]);
   };
 
-  const handleSendAnnouncement = (circleId: string, title: string, message: string) => {
+  const handleSendAnnouncement = async (circleId: string, title: string, message: string) => {
     const msg: Message = {
       messageId: `msg_${Date.now()}`,
       circleId,
@@ -286,10 +326,45 @@ function MainContent() {
       createdAt: new Date().toISOString()
     };
     setMessages(prev => [...prev, msg]);
+
+    // Dispatch email notifications to circle members
+    const circleMembers = memberships.filter(m => m.circleId === circleId);
+    const recipients = circleMembers.map(m => ({
+      userId: m.userId,
+      email: m.userEmail || `${m.userId}@example.co.uk`,
+      name: m.userName,
+    }));
+
+    try {
+      await sendAnnouncementEmailNotification({
+        circleId,
+        title,
+        content: message,
+        authorName: `${userProfile?.firstName || 'Aisha'} ${userProfile?.lastName || 'Okonkwo'}`,
+        recipients,
+      });
+    } catch (err) {
+      console.error('Failed to dispatch announcement emails:', err);
+    }
   };
 
-  const handleUpdateUserRole = (userId: string, role: UserProfile['role']) => {
+  const handleUpdateUserRole = async (userId: string, role: UserProfile['role']) => {
+    const targetUser = users.find(u => u.userId === userId);
     setUsers(prev => prev.map(u => u.userId === userId ? { ...u, role } : u));
+
+    if (targetUser) {
+      try {
+        await sendRoleChangeEmailNotification({
+          userId,
+          userEmail: targetUser.email,
+          userName: `${targetUser.firstName} ${targetUser.lastName}`,
+          circleId: 'global',
+          newRole: role,
+        });
+      } catch (err) {
+        console.error('Failed to dispatch role change email:', err);
+      }
+    }
   };
 
   const handleUpdateTicketStatus = (ticketId: string, status: SupportTicket['status']) => {
@@ -337,7 +412,11 @@ function MainContent() {
               onRegisterClick={() => setAuthModalMode('register')}
               onExploreClick={() => setActiveTab('explore_circles')}
             />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+              <FreeVsMembershipSection
+                onRegisterClick={() => setAuthModalMode('register')}
+                onUpgradeClick={() => setUpgradeModalOpen(true)}
+              />
               <SmartMatchingTool
                 circles={circles}
                 onSelectCircle={(circle) => {
@@ -387,7 +466,10 @@ function MainContent() {
         {activeTab === 'faqs' && <FAQ />}
 
         {activeTab === 'pricing' && (
-          <Pricing onRegisterClick={() => setAuthModalMode('register')} />
+          <Pricing
+            onRegisterClick={() => setAuthModalMode('register')}
+            onUpgradeClick={() => setUpgradeModalOpen(true)}
+          />
         )}
 
         {activeTab === 'contact' && <Contact />}
@@ -402,6 +484,14 @@ function MainContent() {
               payouts={payouts}
               notifications={notifications}
               vaultDocuments={vaultDocuments}
+              isSubscribed={isSubscribed}
+              nextBillingDate={nextBillingDate}
+              onUpgradeClick={() => setUpgradeModalOpen(true)}
+              onManageBillingClick={() => setUpgradeModalOpen(true)}
+              onLockFeatureClick={(title, desc) => {
+                setPaywallReason({ title, desc });
+                setPaywallModalOpen(true);
+              }}
               onOpenCircleDetails={(circle) => {
                 setSelectedCircle(circle);
                 setActiveTab('circle_details');
@@ -443,6 +533,14 @@ function MainContent() {
               onRecordContribution={handleRecordContribution}
               onMarkPayout={handleMarkPayout}
               onSendAnnouncement={handleSendAnnouncement}
+              isSubscribed={isSubscribed}
+              nextBillingDate={nextBillingDate}
+              onUpgradeClick={() => setUpgradeModalOpen(true)}
+              onManageBillingClick={() => setUpgradeModalOpen(true)}
+              onLockFeatureClick={(title, desc) => {
+                setPaywallReason({ title, desc });
+                setPaywallModalOpen(true);
+              }}
             />
           </div>
         )}
@@ -478,6 +576,39 @@ function MainContent() {
           }}
         />
       )}
+
+      {/* Membership Paywall Modal */}
+      <MembershipPaywallModal
+        isOpen={paywallModalOpen}
+        onClose={() => setPaywallModalOpen(false)}
+        onUpgradeClick={() => {
+          setPaywallModalOpen(false);
+          setUpgradeModalOpen(true);
+        }}
+        reasonTitle={paywallReason.title}
+        reasonDescription={paywallReason.desc}
+      />
+
+      {/* Membership Upgrade Modal */}
+      <MembershipUpgradeModal
+        isOpen={upgradeModalOpen}
+        userEmail={userProfile?.email}
+        userId={userProfile?.userId}
+        onClose={() => setUpgradeModalOpen(false)}
+        onSuccess={() => {
+          setIsSubscribed(true);
+          const notif: AppNotification = {
+            notificationId: `notif_upg_${Date.now()}`,
+            userId: userProfile?.userId || 'user_member_1',
+            title: 'Membership Activated (£4.99/month)',
+            message: 'You now have unlimited circles, admin dashboards, rotation schedule editors, digital receipts, and compliance logs unlocked.',
+            type: 'received',
+            read: false,
+            createdAt: new Date().toISOString()
+          };
+          setNotifications(prev => [notif, ...prev]);
+        }}
+      />
 
     </div>
   );
