@@ -1,30 +1,46 @@
 import React from 'react';
-import { createBrowserRouter, Outlet } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { AppProvider } from './context/AppContext';
 
-import LandingPage from '../app/page';
-import SignInPage from '../app/auth/sign-in/page';
-import RegisterPage from '../app/auth/register/page';
-import MemberDashboardPage from '../app/dashboard/page';
-import OrganiserAdminPage from '../app/admin/page';
-import CircleCreationPage from '../app/circle/create/page';
-import CircleOverviewPage from '../app/circle/[circleId]/page';
-import CircleApprovalsPage from '../app/circle/[circleId]/admin/approvals/page';
-import CircleRotationPage from '../app/circle/[circleId]/admin/rotation/page';
-import CircleDisbursePage from '../app/circle/[circleId]/admin/disburse/page';
-import CircleReceiptsPage from '../app/circle/[circleId]/admin/receipts/page';
-import CircleCompliancePage from '../app/circle/[circleId]/admin/compliance/page';
-import CircleSettingsPage from '../app/circle/[circleId]/admin/settings/page';
-import CircleReportsPage from '../app/circle/[circleId]/admin/reports/page';
-import TermsPage from '../app/terms/page';
-import PrivacyPage from '../app/privacy/page';
-import SupportPage from '../app/support/page';
+// Public Pages
+import { LandingPage } from './pages/public/LandingPage';
+import { HowItWorksPage } from './pages/public/HowItWorksPage';
+import { ExplorePage } from './pages/public/ExplorePage';
+import { TrustPage } from './pages/public/TrustPage';
+import { AboutPage } from './pages/public/AboutPage';
+import { FaqsPage } from './pages/public/FaqsPage';
+import { PricingPage } from './pages/public/PricingPage';
+import { ContactPage } from './pages/public/ContactPage';
+import { LoginPage } from './pages/public/LoginPage';
+import { RegisterPage } from './pages/public/RegisterPage';
+
+// Authenticated Layout & Pages
+import { AppLayout } from './components/layout/AppLayout';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { RoleGuard } from './components/auth/RoleGuard';
+import { DashboardPage } from './pages/app/DashboardPage';
+import { CirclesPage } from './pages/app/CirclesPage';
+import { CircleDetailPage } from './pages/app/CircleDetailPage';
+import { ExploreCirclesPage } from './pages/app/ExploreCirclesPage';
+import { CreateCirclePage } from './pages/app/CreateCirclePage';
+import { ContributionsPage } from './pages/app/ContributionsPage';
+import { HandSchedulePage } from './pages/app/HandSchedulePage';
+import { NotificationsPage } from './pages/app/NotificationsPage';
+import { DocumentsPage } from './pages/app/DocumentsPage';
+import { PaymentHistoryPage } from './pages/app/PaymentHistoryPage';
+import { ProfilePage } from './pages/app/ProfilePage';
+import { SettingsPage } from './pages/app/SettingsPage';
+import { SupportPage as AppSupportPage } from './pages/app/SupportPage';
+import { AdminDashboardPage } from './pages/app/AdminDashboardPage';
+import { KycVerificationPage } from './pages/app/KycVerificationPage';
+import { ReportsPage } from './pages/app/ReportsPage';
 
 function RootLayout() {
   return (
-    <AuthProvider>
+    <AppProvider>
       <Outlet />
-    </AuthProvider>
+    </AppProvider>
   );
 }
 
@@ -32,29 +48,71 @@ export const router = createBrowserRouter([
   {
     element: <RootLayout />,
     children: [
+      // Public Marketing & Informational Routes
       { path: '/', element: <LandingPage /> },
-      { path: '/auth/sign-in', element: <SignInPage /> },
+      { path: '/how-it-works', element: <HowItWorksPage /> },
+      { path: '/explore', element: <ExplorePage /> },
+      { path: '/trust', element: <TrustPage /> },
+      { path: '/transparency', element: <TrustPage /> },
+      { path: '/about', element: <AboutPage /> },
+      { path: '/faqs', element: <FaqsPage /> },
+      { path: '/pricing', element: <PricingPage /> },
+      { path: '/contact', element: <ContactPage /> },
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+      { path: '/auth/sign-in', element: <LoginPage /> },
       { path: '/auth/register', element: <RegisterPage /> },
-      { path: '/dashboard', element: <MemberDashboardPage /> },
-      { path: '/admin', element: <OrganiserAdminPage /> },
-      { path: '/circle/create', element: <CircleCreationPage /> },
-      { path: '/create-circle', element: <CircleCreationPage /> },
-      { path: '/circle/:circleId', element: <CircleOverviewPage /> },
-      { path: '/circle/:circleId/admin', element: <OrganiserAdminPage /> },
-      { path: '/circle/:circleId/admin/approvals', element: <CircleApprovalsPage /> },
-      { path: '/circle/:circleId/admin/rotation', element: <CircleRotationPage /> },
-      { path: '/circle/:circleId/admin/disburse', element: <CircleDisbursePage /> },
-      { path: '/circle/:circleId/admin/receipts', element: <CircleReceiptsPage /> },
-      { path: '/circle/:circleId/admin/compliance', element: <CircleCompliancePage /> },
-      { path: '/compliance', element: <CircleCompliancePage /> },
-      { path: '/circle/:circleId/admin/settings', element: <CircleSettingsPage /> },
-      { path: '/circle/:circleId/admin/reports', element: <CircleReportsPage /> },
-      { path: '/terms', element: <TermsPage /> },
-      { path: '/privacy', element: <PrivacyPage /> },
-      { path: '/support', element: <SupportPage /> },
-      { path: '*', element: <LandingPage /> },
+      { path: '/terms', element: <TrustPage /> },
+      { path: '/privacy', element: <TrustPage /> },
+      { path: '/regulatory-notice', element: <TrustPage /> },
+      { path: '/support', element: <ContactPage /> },
+
+      // Legacy direct shortcuts redirected to /app
+      { path: '/dashboard', element: <Navigate to="/app" replace /> },
+      { path: '/circles', element: <Navigate to="/app/circles" replace /> },
+      { path: '/create-circle', element: <Navigate to="/app/create" replace /> },
+      { path: '/circle/create', element: <Navigate to="/app/create" replace /> },
+      { path: '/circle/:circleId', element: <Navigate to="/app/circles/:circleId" replace /> },
+
+      // Authenticated SaaS Dashboard Routes
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            path: '/app',
+            element: <AppLayout />,
+            children: [
+              { index: true, element: <DashboardPage /> },
+              { path: 'circles', element: <CirclesPage /> },
+              { path: 'circles/:circleId', element: <CircleDetailPage /> },
+              { path: 'join', element: <ExploreCirclesPage /> },
+              { path: 'create', element: <CreateCirclePage /> },
+              { path: 'contributions', element: <ContributionsPage /> },
+              { path: 'hands', element: <HandSchedulePage /> },
+              { path: 'notifications', element: <NotificationsPage /> },
+              { path: 'documents', element: <DocumentsPage /> },
+              { path: 'payments', element: <PaymentHistoryPage /> },
+              { path: 'reports', element: <ReportsPage /> },
+              { path: 'profile', element: <ProfilePage /> },
+              { path: 'kyc', element: <KycVerificationPage /> },
+              { path: 'verification', element: <KycVerificationPage /> },
+              { path: 'settings', element: <SettingsPage /> },
+              { path: 'support', element: <AppSupportPage /> },
+              {
+                path: 'admin',
+                element: <RoleGuard redirectTo="/app" />,
+                children: [
+                  { index: true, element: <AdminDashboardPage /> },
+                  { path: '*', element: <AdminDashboardPage /> },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+
+      // Fallback
+      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ]);
-
-

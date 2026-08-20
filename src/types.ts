@@ -1,17 +1,75 @@
 export type UserRole = 'Guest' | 'Member' | 'Circle Administrator' | 'Platform Administrator' | 'superadmin' | 'circle_admin';
 
+export type KYCStatus = 'not_started' | 'pending' | 'in_review' | 'verified' | 'rejected';
+export type KYCTier = 'unverified' | 'tier1_basic' | 'tier2_verified' | 'tier3_organiser';
+export type KYCDocumentType = 
+  | 'passport' 
+  | 'driving_licence' 
+  | 'national_id' 
+  | 'utility_bill' 
+  | 'council_tax' 
+  | 'bank_statement';
+
+export interface KYCDocumentFile {
+  id: string;
+  name: string;
+  category: 'identity_doc' | 'proof_of_address' | 'bank_proof' | 'charter_signature';
+  documentType: KYCDocumentType | string;
+  fileSize: string;
+  uploadedAt: string;
+  status: 'verified' | 'pending' | 'flagged';
+}
+
+export interface KYCSubmission {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  status: KYCStatus;
+  tier: KYCTier;
+  idType: KYCDocumentType | string;
+  idNumberMasked?: string;
+  idExpiryDate?: string;
+  proofOfAddressType?: KYCDocumentType | string;
+  addressLine1?: string;
+  city?: string;
+  postcode?: string;
+  bankAccountName?: string;
+  sortCode?: string;
+  accountNumberMasked?: string;
+  charterSigned: boolean;
+  charterSignedAt?: string;
+  submittedAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  rejectionReason?: string;
+  documents?: KYCDocumentFile[];
+}
+
 export interface UserProfile {
   userId: string;
   firstName: string;
   lastName: string;
+  displayName?: string;
   name?: string;
   email: string;
   phone?: string;
   photoURL?: string;
   address?: string;
+  region?: string;
+  postcode?: string;
+  whatsappNotifications?: boolean;
+  healthScore?: number;
+  trustTier?: string;
+  circlesCompleted?: number;
   role: UserRole;
   status?: 'active' | 'suspended' | 'pending' | 'disabled' | string;
   verified: boolean;
+  kycStatus?: KYCStatus;
+  kycTier?: KYCTier;
+  kycVerifiedAt?: string;
+  ukResidencyConfirmed?: boolean;
+  bankDetailsConfirmed?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -19,6 +77,7 @@ export interface UserProfile {
 export type CircleStatus = 'open' | 'ready' | 'locked' | 'active' | 'completed' | 'draft' | 'pending';
 export type PaymentFrequency = 'weekly' | 'fortnightly' | 'monthly';
 export type RotationType = 'fixed_order' | 'random' | 'bidding';
+export type CircleRotationType = RotationType;
 
 export type CircleCategory = 
   | 'Business Builders'

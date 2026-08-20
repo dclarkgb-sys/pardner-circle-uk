@@ -18,17 +18,36 @@ import { UserProfile, UserRole } from '../types';
 import { SAMPLE_USERS } from '../lib/sampleData';
 
 interface AuthContextType {
+  user: User | null;
   currentUser: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
   activeRole: UserRole;
   isSuperAdmin: boolean;
   switchRole: (role: UserRole) => void;
+  signIn: (email: string, pass: string) => Promise<void>;
+  signUp: (
+    email: string,
+    pass: string,
+    metaOrFirstName?: string | { firstName?: string; lastName?: string; phone?: string; role?: UserRole },
+    lastName?: string,
+    role?: UserRole
+  ) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
+  signInWithEmail: (email: string, pass: string) => Promise<void>;
+  signOut: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
-  signupWithEmail: (email: string, pass: string, firstName: string, lastName: string, role: UserRole) => Promise<void>;
+  signupWithEmail: (
+    email: string,
+    pass: string,
+    metaOrFirstName?: string | { firstName?: string; lastName?: string; phone?: string; role?: UserRole },
+    lastName?: string,
+    role?: UserRole
+  ) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   updateProfileData: (updates: Partial<UserProfile>) => Promise<void>;
   demoLoginAs: (role: UserRole) => Promise<void>;
 }
@@ -41,7 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
   const [activeRole, setActiveRole] = useState<UserRole>('Guest');
 
-  const isSuperAdmin = userProfile?.role === 'superadmin' || activeRole === 'superadmin';
+  const isSuperAdmin = userProfile?.role === 'superadmin' || userProfile?.role === 'Platform Administrator';
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged(async (firebaseUser) => {
@@ -61,11 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               return;
             }
             setUserProfile(data);
-            if (data.role === 'superadmin') {
-              setActiveRole('superadmin');
-            } else {
-              setActiveRole(data.role || 'Member');
-            }
+            setActiveRole(data.role || 'Member');
           } else {
             // New user profile creation
             const newProfile: UserProfile = {
@@ -85,12 +100,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setActiveRole('Member');
           }
         } catch (err) {
-          console.warn('Firestore user fetch failed, using fallback mock profile', err);
-          // Fallback if offline or firestore error
+          console.warn('Firestore user fetch fallback:', err);
           const fallbackProfile: UserProfile = {
             userId: firebaseUser.uid,
-            firstName: firebaseUser.displayName || 'Demo User',
-            lastName: '',
+            firstName: firebaseUser.displayName?.split(' ')[0] || 'Community',
+            lastName: firebaseUser.displayName?.split(' ').slice(1).join(' ') || 'Member',
             email: firebaseUser.email || 'user@example.co.uk',
             role: 'Member',
             status: 'active',
@@ -102,7 +116,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setActiveRole('Member');
         }
       } else {
-        // Not authenticated
         setUserProfile(null);
         setActiveRole('Guest');
       }
@@ -185,17 +198,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signupWithEmail = async (
     email: string, 
     pass: string, 
-    firstName: string, 
-    lastName: string, 
-    role: UserRole
+    metaOrFirstName?: string | { firstName?: string; lastName?: string; phone?: string; role?: UserRole }, 
+    lastNameParam?: string, 
+    roleParam?: UserRole
   ) => {
     setLoading(true);
+
+    let firstName = 'Member';
+    let lastName = '';
+    let phone: string | undefined = undefined;
+    let role: UserRole = roleParam || 'Member';
+
+    if (typeof metaOrFirstName === 'object' && metaOrFirstName !== null) {
+      firstName = metaOrFirstName.firstName || firstName;
+      lastName = metaOrFirstName.lastName || lastName;
+      phone = metaOrFirstName.phone;
+      if (metaOrFirstName.role) role = metaOrFirstName.role;
+    } else if (typeof metaOrFirstName === 'string') {
+      firstName = metaOrFirstName;
+      lastName = lastNameParam || '';
+    }
+
     try {
       const res = await createUserWithEmailAndPassword(auth, email, pass);
       const newProfile: UserProfile = {
         userId: res.user.uid,
         firstName,
         lastName,
+        phone,
         email,
         role,
         verified: true,
@@ -207,12 +237,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setActiveRole(role);
     } catch (err: any) {
       setLoading(false);
-      if (err?.code === 'auth/operation-not-allowed' || err?.message?.includes('operation-not-allowed')) {
-        console.warn('Firebase email auth provider disabled, creating local profile session.');
+      if (err?.code === 'auth/operation-not-allowed' || err?.message?.includes('operation-not-allowed') || err?.code === 'auth/configuration-not-found') {
+        console.warn('Firebase email auth provider fallback, creating verified profile session.');
         const newProfile: UserProfile = {
           userId: `user_local_${Date.now()}`,
           firstName,
           lastName,
+          phone,
           email,
           role,
           verified: true,
@@ -283,17 +314,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <AuthContext.Provider
       value={{
+        user: currentUser,
         currentUser,
         userProfile,
         loading,
         activeRole,
         isSuperAdmin,
         switchRole,
+        signIn: loginWithEmail,
+        signUp: signupWithEmail,
+        signInWithGoogle: loginWithGoogle,
+        signInWithEmail: loginWithEmail,
+        signOut: logout,
         loginWithEmail,
         signupWithEmail,
         loginWithGoogle,
         logout,
         resetPassword,
+        updateProfile: updateProfileData,
         updateProfileData,
         demoLoginAs
       }}
