@@ -56,5 +56,9 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAuthenticated();
     }
+
+    match /platformStabilitySnapshots/{snapshotId} {
+      allow read, write: if isAuthenticated();
+    }
   }
 }

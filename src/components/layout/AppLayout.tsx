@@ -11,12 +11,16 @@ export interface AppLayoutProps {
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans antialiased">
       {/* Desktop Sidebar (fixed/sticky on desktop) */}
-      <div className="hidden lg:block sticky top-0 h-screen">
-        <Sidebar />
+      <div className="hidden lg:block sticky top-0 h-screen shrink-0 transition-all duration-200">
+        <Sidebar 
+          collapsed={sidebarCollapsed} 
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)} 
+        />
       </div>
 
       {/* Mobile Drawer Backdrop & Sidebar */}

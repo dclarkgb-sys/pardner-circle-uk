@@ -5,10 +5,12 @@ import {
   Clock, 
   Calendar, 
   FileText, 
-  DollarSign, 
   ShieldCheck, 
-  ArrowUpRight,
-  Filter
+  Filter,
+  AlertCircle,
+  Search,
+  Download,
+  ArrowUpRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -20,23 +22,44 @@ import { Contribution } from '../../types';
 
 export const ContributionsPage: React.FC = () => {
   const { contributions, circles, payContribution } = useApp();
-  const { userProfile } = useAuth();
+  const { userProfile, activeRole } = useAuth();
 
+  const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'paid' | 'overdue'>('all');
   const [selectedCircleId, setSelectedCircleId] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [activeContribution, setActiveContribution] = useState<Contribution | null>(null);
   const [activeReceipt, setActiveReceipt] = useState<any>(null);
 
-  const filteredContributions = selectedCircleId === 'all'
-    ? contributions
-    : contributions.filter((c) => c.circleId === selectedCircleId);
+  const memberName = userProfile?.firstName
+    ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim()
+    : userProfile?.displayName || 'Marcus Campbell';
+
+  // Filter contributions by circle, status filter tab, and search query
+  const filteredContributions = contributions.filter((c) => {
+    if (selectedCircleId !== 'all' && c.circleId !== selectedCircleId) return false;
+    
+    if (statusFilter === 'upcoming' && !(c.status === 'pending' || c.status === 'due_soon')) return false;
+    if (statusFilter === 'paid' && !(c.status === 'paid' || c.status === 'verified')) return false;
+    if (statusFilter === 'overdue' && c.status !== 'overdue') return false;
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const circle = circles.find(cir => cir.circleId === c.circleId);
+      const circleName = circle?.circleName.toLowerCase() || '';
+      const ref = (c.paymentReference || '').toLowerCase();
+      return circleName.includes(q) || ref.includes(q) || memberName.toLowerCase().includes(q);
+    }
+
+    return true;
+  });
 
   const totalPaid = contributions
-    .filter((c) => c.status === 'paid')
+    .filter((c) => c.status === 'paid' || c.status === 'verified')
     .reduce((acc, curr) => acc + curr.amount, 0);
 
-  const nextPending = contributions.find((c) => c.status === 'pending' || c.status === 'overdue') || contributions[0];
+  const nextPending = contributions.find((c) => c.status === 'pending' || c.status === 'due_soon' || c.status === 'overdue') || contributions[0];
 
   const handlePay = (c: Contribution) => {
     setActiveContribution(c);
@@ -48,7 +71,7 @@ export const ContributionsPage: React.FC = () => {
     setActiveReceipt({
       receiptId: `REC-${c.contributionId.slice(-6).toUpperCase()}`,
       circleName: circle?.circleName || 'Brixton Community Pardner #12',
-      memberName: userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName}` : 'Marcus Campbell',
+      memberName: memberName,
       amount: c.amount,
       date: c.paidDate || new Date().toISOString().slice(0, 10),
       reference: c.paymentReference || `PCUK-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -63,103 +86,92 @@ export const ContributionsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">Contributions & Payments</h1>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Contribution Tracker</h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Track round contributions, download receipts, and manage scheduled payments.
+            Non-custodial records of contribution schedules, verification statuses, and digital receipts.
           </p>
         </div>
 
-        <button
-          onClick={() => handlePay(nextPending)}
-          className="py-2.5 px-5 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 self-start sm:self-auto cursor-pointer"
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>Pay Next Contribution</span>
-        </button>
+        {nextPending && (
+          <button
+            onClick={() => handlePay(nextPending)}
+            className="py-2.5 px-5 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 self-start sm:self-auto cursor-pointer"
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>Pay Next Contribution</span>
+          </button>
+        )}
       </div>
 
-      {/* Metric Cards */}
+      {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           title="Total Contributed"
           value={`£${totalPaid || 1250}`}
-          subtitle="100% on-time completion record"
+          subtitle="100% on-time record"
           icon={CreditCard}
           trend={{ value: '100% Reliability', positive: true }}
         />
         <StatCard
-          title="Current Circle Progress"
+          title="Current Circle Completion"
           value="80%"
-          subtitle="8 of 10 rounds completed"
+          subtitle="Round 8 of 10 completed"
           icon={Clock}
         />
         <StatCard
-          title="Next Payment Due"
-          value="£50"
-          subtitle="Friday • Brixton Circle #12"
+          title="Next Contribution Due"
+          value="£200"
+          subtitle="Friday 28 August • Brixton #12"
           icon={Calendar}
           highlight={true}
-          onClick={() => handlePay(nextPending)}
+          onClick={() => nextPending && handlePay(nextPending)}
         />
       </div>
 
-      {/* Visual Contribution Cycle Timeline */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Current Cycle Contribution Timeline</h3>
-            <p className="text-xs text-slate-500">Brixton Community Circle • Round 5 of 10 in progress</p>
-          </div>
-          <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-            80% Contributed
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
-          {[
-            { label: 'Week 1', status: 'completed', date: '01 Aug', amount: '£50' },
-            { label: 'Week 2', status: 'completed', date: '08 Aug', amount: '£50' },
-            { label: 'Week 3', status: 'completed', date: '15 Aug', amount: '£50' },
-            { label: 'Week 4', status: 'completed', date: '22 Aug', amount: '£50' },
-            { label: 'Week 5', status: 'pending', date: 'This Friday', amount: '£50' },
-          ].map((step, i) => (
-            <div
-              key={i}
-              className={`p-3.5 rounded-2xl border transition ${
-                step.status === 'completed'
-                  ? 'bg-emerald-50/70 border-emerald-200 text-slate-900'
-                  : 'bg-amber-50/70 border-amber-300 ring-2 ring-amber-400/30'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-1 mb-1">
-                <span className="text-xs font-extrabold">{step.label}</span>
-                {step.status === 'completed' ? (
-                  <span className="text-emerald-700 font-bold text-xs">✓ Done</span>
-                ) : (
-                  <span className="text-amber-700 font-bold text-xs">○ Due</span>
-                )}
-              </div>
-              <p className="text-sm font-extrabold text-slate-900">{step.amount}</p>
-              <span className="text-[10px] text-slate-500 font-medium">{step.date}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Contribution Schedule Table / List */}
+      {/* Contribution Table Card */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">Contribution Schedule & History</h3>
-            <p className="text-xs text-slate-500">Official non-custodial records of all circle contributions</p>
+        {/* Filter Toolbar */}
+        <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Status Filter Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto">
+            {[
+              { id: 'all', label: 'All Contributions' },
+              { id: 'upcoming', label: 'Upcoming' },
+              { id: 'paid', label: 'Paid & Verified' },
+              { id: 'overdue', label: 'Overdue' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setStatusFilter(tab.id as any)}
+                className={`py-2 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                  statusFilter === tab.id
+                    ? 'bg-emerald-800 text-white shadow-xs'
+                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-slate-400" />
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Search */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search reference or circle..."
+                className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              />
+            </div>
+
+            {/* Circle Select */}
             <select
               value={selectedCircleId}
               onChange={(e) => setSelectedCircleId(e.target.value)}
-              className="py-2 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-600"
+              className="py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
             >
               <option value="all">All Circles</option>
               {circles.map((c) => (
@@ -171,60 +183,97 @@ export const ContributionsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="divide-y divide-slate-100">
-          {filteredContributions.map((item, idx) => {
-            const circle = circles.find((c) => c.circleId === item.circleId);
-            return (
-              <div
-                key={item.contributionId}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 transition"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">
-                    #{idx + 1}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs sm:text-sm text-slate-900">
-                        {circle?.circleName || 'Community Pardner Circle'}
-                      </span>
-                      <PaymentStatusChip status={item.status} size="sm" />
-                    </div>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
-                      <span>Due: {item.dueDate}</span>
-                      {item.paidDate && <span>• Paid: {item.paidDate}</span>}
-                      {item.paymentReference && (
-                        <span className="font-mono text-slate-600 font-medium">
-                          • Ref: {item.paymentReference}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+        {/* Table Content */}
+        {filteredContributions.length === 0 ? (
+          <div className="p-12 text-center text-slate-500 space-y-2">
+            <CreditCard className="w-8 h-8 mx-auto text-slate-300" />
+            <p className="text-sm font-semibold">No contributions matching this filter.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
+                <tr>
+                  <th className="py-3.5 px-6">Member</th>
+                  <th className="py-3.5 px-4">Circle</th>
+                  <th className="py-3.5 px-4">Amount</th>
+                  <th className="py-3.5 px-4">Due Date</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-4">Payment Date</th>
+                  <th className="py-3.5 px-6 text-right">Receipt / Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                {filteredContributions.map((item, idx) => {
+                  const circle = circles.find((c) => c.circleId === item.circleId);
+                  const isPaid = item.status === 'paid' || item.status === 'verified';
 
-                <div className="flex items-center gap-3 self-end sm:self-center">
-                  <span className="text-base font-extrabold text-slate-900">£{item.amount}</span>
-                  {item.status === 'paid' ? (
-                    <button
-                      onClick={() => handleViewReceipt(item)}
-                      className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <FileText className="w-3.5 h-3.5 text-emerald-700" />
-                      <span>Receipt</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handlePay(item)}
-                      className="py-1.5 px-3.5 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer"
-                    >
-                      Pay Now
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  return (
+                    <tr key={item.contributionId} className="hover:bg-slate-50/60 transition">
+                      {/* Member */}
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                            {memberName.charAt(0)}
+                          </div>
+                          <div>
+                            <span className="font-bold text-slate-900 block">{memberName}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">Pos #4</span>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Circle */}
+                      <td className="py-4 px-4 font-bold text-slate-900">
+                        {circle?.circleName || 'Brixton Community Pardner #12'}
+                      </td>
+
+                      {/* Amount */}
+                      <td className="py-4 px-4 font-extrabold text-slate-900 text-sm">
+                        £{item.amount}
+                      </td>
+
+                      {/* Due Date */}
+                      <td className="py-4 px-4 text-slate-600 font-semibold">
+                        {item.dueDate}
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-4 px-4">
+                        <PaymentStatusChip status={item.status} size="sm" />
+                      </td>
+
+                      {/* Payment Date */}
+                      <td className="py-4 px-4 text-slate-500">
+                        {item.paidDate || '—'}
+                      </td>
+
+                      {/* Receipt / Action */}
+                      <td className="py-4 px-6 text-right">
+                        {isPaid ? (
+                          <button
+                            onClick={() => handleViewReceipt(item)}
+                            className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                            <span>Receipt</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handlePay(item)}
+                            className="py-1.5 px-3.5 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer"
+                          >
+                            Pay Now
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Pay Modal */}
@@ -246,3 +295,5 @@ export const ContributionsPage: React.FC = () => {
     </div>
   );
 };
+
+export default ContributionsPage;

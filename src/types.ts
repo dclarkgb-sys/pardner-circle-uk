@@ -287,3 +287,27 @@ export interface PlatformSettings {
   defaultPaymentReminderHours: number;
   disclaimerNotice: string;
 }
+
+export interface PlatformStabilitySnapshot {
+  id?: string;
+  snapshotId?: string;
+  timestamp: string;
+  overallHealthScore: number;
+  activeCirclesCount: number;
+  totalMembersCount: number;
+  totalVolumeManaged: number;
+  onTimePaymentRate: number;
+  kycVerificationRate: number;
+  activeAlertsCount: number;
+  systemStatus: 'operational' | 'healthy' | 'degraded' | 'critical';
+  metrics: {
+    databaseLatencyMs?: number;
+    uptimePercentage?: number;
+    activeDisputes?: number;
+    settlementReliability?: number;
+    [key: string]: any;
+  };
+  capturedBy: string;
+  notes?: string;
+  createdAt?: string;
+}

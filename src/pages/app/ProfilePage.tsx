@@ -274,10 +274,22 @@ export const ProfilePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  UK Phone Number
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  disabled
+                  value={userProfile?.email || 'marcus.campbell@example.co.uk'}
+                  className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-500 cursor-not-allowed outline-none font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Phone
                 </label>
                 <input
                   type="text"
@@ -289,15 +301,27 @@ export const ProfilePage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Residential Address (UK)
+                  UK Postcode
                 </label>
                 <input
                   type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-600 outline-none"
+                  defaultValue="SW2 1RD"
+                  placeholder="e.g. SW2 1RD"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-600 outline-none uppercase font-semibold"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                Residential Address (UK)
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-600 outline-none"
+              />
             </div>
 
             <div className="pt-2">
@@ -429,47 +453,49 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* Section 5: Payment Methods */}
+      {/* Section 5: Banking & Payout Details */}
       {activeSection === 'payment_methods' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
-          <div className="flex items-center justify-between">
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Linked Payment Methods</h3>
-              <p className="text-xs text-slate-500">Saved UK bank accounts and debit cards for non-custodial recordings</p>
+              <h3 className="text-base font-bold text-slate-900">Banking / Payout Details</h3>
+              <p className="text-xs text-slate-500">
+                Non-custodial: used for direct peer-to-peer settlement reference only. We never hold your funds.
+              </p>
             </div>
-            <button className="py-2 px-3.5 bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer">
+            <button className="py-2 px-3.5 bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer self-start sm:self-auto">
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Account</span>
+              <span>Update Details</span>
             </button>
           </div>
 
-          <div className="space-y-3">
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-white border border-slate-200 rounded-xl text-emerald-800">
-                  <Building className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-900 block">Barclays Current Account</span>
-                  <span className="text-[11px] font-mono text-slate-500">Sort: 20-00-00 • Acc: •••• 4912</span>
-                </div>
-              </div>
-              <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-extrabold rounded-full">
-                Primary
-              </span>
+          <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 text-xs text-emerald-900 space-y-1">
+            <span className="font-bold flex items-center gap-1.5 text-emerald-950">
+              <Shield className="w-4 h-4 text-emerald-700" />
+              Non-Custodial Direct Settlement
+            </span>
+            <p className="text-emerald-800 leading-relaxed">
+              When it is your rotation turn to receive a hand payout, circle participants use these reference details to make direct bank transfers (Faster Payments) straight to your bank account.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account Name</span>
+              <p className="text-sm font-extrabold text-slate-900">Marcus Campbell</p>
+              <span className="text-[11px] text-slate-500">Matches verified ID</span>
             </div>
 
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-white border border-slate-200 rounded-xl text-slate-700">
-                  <CreditCard className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-900 block">Visa Debit Card</span>
-                  <span className="text-[11px] font-mono text-slate-500">•••• •••• •••• 8821 • Exp 09/28</span>
-                </div>
-              </div>
-              <span className="text-xs text-slate-400 font-semibold">Active</span>
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sort Code</span>
+              <p className="text-sm font-extrabold font-mono text-slate-900">20-00-00</p>
+              <span className="text-[11px] text-slate-500">Barclays Bank UK</span>
+            </div>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account Number</span>
+              <p className="text-sm font-extrabold font-mono text-slate-900">•••• 4912</p>
+              <span className="text-[11px] text-slate-500">UK Current Account</span>
             </div>
           </div>
         </div>

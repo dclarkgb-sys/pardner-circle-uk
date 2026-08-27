@@ -163,6 +163,33 @@
         "createdAt": { "type": "string" }
       },
       "required": ["ticketId", "userId", "subject", "message", "status", "createdAt"]
+    },
+    "platformStabilitySnapshots": {
+      "title": "platformStabilitySnapshots",
+      "type": "object",
+      "description": "Historical snapshots of overall system stability, reliability metrics, and active circle liquidity",
+      "properties": {
+        "snapshotId": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "overallHealthScore": { "type": "number" },
+        "activeCirclesCount": { "type": "number" },
+        "totalMembersCount": { "type": "number" },
+        "totalVolumeManaged": { "type": "number" },
+        "onTimePaymentRate": { "type": "number" },
+        "kycVerificationRate": { "type": "number" },
+        "activeAlertsCount": { "type": "number" },
+        "systemStatus": { "type": "string", "enum": ["operational", "healthy", "degraded", "critical"] },
+        "capturedBy": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["timestamp", "overallHealthScore", "activeCirclesCount", "systemStatus", "capturedBy"]
+    }
+  },
+  "firestore": {
+    "/platformStabilitySnapshots/{snapshotId}": {
+      "schema": "platformStabilitySnapshots",
+      "description": "Snapshots recording system health score, uptime reliability, and platform liquidity metrics."
     }
   }
 }
