@@ -1,4 +1,5 @@
 import { loadStripe, Stripe } from '@stripe/stripe-js';
+import { apiFetch } from '../lib/apiClient';
 
 export interface CheckoutSessionOptions {
   userEmail?: string;
@@ -109,11 +110,8 @@ export async function createSubscriptionCheckoutSession(
   const { userEmail, userId, priceAmount = 4.99, currency = 'gbp' } = options;
 
   try {
-    const response = await fetch('/api/create-checkout-session', {
+    const data = await apiFetch<any>('/api/create-checkout-session', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
       body: JSON.stringify({
         userEmail,
         userId,
@@ -121,13 +119,6 @@ export async function createSubscriptionCheckoutSession(
         currency,
       }),
     });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `Server responded with status ${response.status}`);
-    }
-
-    const data = await response.json();
 
     // If live checkout session is returned and Stripe SDK is initialized, redirect via Stripe JS SDK or session URL
     if (data.sessionId && !data.isSimulated) {
@@ -173,22 +164,12 @@ export async function createCustomerPortalSession(
   const { customerId } = options;
 
   try {
-    const response = await fetch('/api/create-portal-session', {
+    const data = await apiFetch<any>('/api/create-portal-session', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
       body: JSON.stringify({
         customerId: customerId || 'cus_sim_default',
       }),
     });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || `Server responded with status ${response.status}`);
-    }
-
-    const data = await response.json();
     return {
       url: data.url || window.location.origin + '/?portal=manage',
       isSimulated: data.isSimulated ?? false,

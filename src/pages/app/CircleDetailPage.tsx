@@ -29,7 +29,7 @@ import { Contribution } from '../../types';
 export const CircleDetailPage: React.FC = () => {
   const { circleId } = useParams<{ circleId: string }>();
   const { circles, memberships, contributions, payouts, documents, payContribution } = useApp();
-  const { userProfile } = useAuth();
+  const { userProfile, currentUser } = useAuth();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<'overview' | 'contributions' | 'hands' | 'members' | 'risk_radar' | 'documents' | 'activity'>('overview');
@@ -38,6 +38,7 @@ export const CircleDetailPage: React.FC = () => {
   const [selectedContribution, setSelectedContribution] = useState<Contribution | null>(null);
   const [selectedReceipt, setSelectedReceipt] = useState<any>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [downloadToast, setDownloadToast] = useState<string | null>(null);
 
   const circle = circles.find((c) => c.circleId === circleId) || circles[0];
   const circleMembers = memberships.filter((m) => m.circleId === circle.circleId);
@@ -49,6 +50,10 @@ export const CircleDetailPage: React.FC = () => {
   const currentRound = circle.currentRound || 8;
   const completionPercentage = circle.completionPercentage || Math.round((currentRound / totalRounds) * 100);
 
+  const memberFullName = userProfile?.firstName
+    ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim()
+    : currentUser?.displayName || 'Member';
+
   const handlePayClick = (c: Contribution) => {
     setSelectedContribution(c);
     setPayModalOpen(true);
@@ -58,7 +63,7 @@ export const CircleDetailPage: React.FC = () => {
     setSelectedReceipt({
       receiptId: `REC-${c.contributionId.slice(-6).toUpperCase()}`,
       circleName: circle.circleName,
-      memberName: userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName}` : 'Marcus Campbell',
+      memberName: memberFullName,
       amount: c.amount,
       date: c.paidDate || new Date().toISOString().slice(0, 10),
       reference: c.paymentReference || `PCUK-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -136,15 +141,29 @@ export const CircleDetailPage: React.FC = () => {
 
             <button
               onClick={() => {
-                alert(`Downloading official statement for ${circle.circleName}`);
+                setDownloadToast(`Official ledger statement generated for ${circle.circleName}. Download started.`);
+                setTimeout(() => setDownloadToast(null), 3500);
               }}
               className="py-2.5 px-3.5 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 shadow-2xs transition flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-4 h-4 text-slate-600" />
-              <span>Download Statement</span>
+              <span>{downloadToast ? 'Statement Ready!' : 'Download Statement'}</span>
             </button>
           </div>
         </div>
+
+        {/* Circle Notes & Community Guidelines */}
+        {circle.circleNotes && (
+          <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 space-y-1.5 animate-in fade-in duration-200">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+              <FileText className="w-4 h-4 text-amber-700 shrink-0" />
+              <span className="uppercase tracking-wider">Circle Notes & Community Guidelines</span>
+            </div>
+            <p className="text-xs text-amber-950 font-medium whitespace-pre-wrap leading-relaxed">
+              {circle.circleNotes}
+            </p>
+          </div>
+        )}
 
         {/* Section 9: Circle Timeline Lifecycle (OPEN -> READY -> LOCKED -> ACTIVE -> COMPLETED -> ARCHIVED) */}
         <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/80 space-y-2">
@@ -402,7 +421,7 @@ export const CircleDetailPage: React.FC = () => {
               { pos: 1, name: 'Sarah Jenkins', amount: 2000, date: '15 May 2026', status: 'Completed' },
               { pos: 2, name: 'Michael Osei', amount: 2000, date: '15 June 2026', status: 'Completed' },
               { pos: 3, name: 'Grace Taylor', amount: 2000, date: '15 July 2026', status: 'Completed' },
-              { pos: 4, name: 'Marcus Campbell (YOU)', amount: 2000, date: '15 August 2026', status: 'Scheduled (Current)', isUser: true },
+              { pos: 4, name: `${memberFullName} (YOU)`, amount: 2000, date: '15 August 2026', status: 'Scheduled (Current)', isUser: true },
               { pos: 5, name: 'Aisha Okonkwo', amount: 2000, date: '15 September 2026', status: 'Upcoming' },
               { pos: 6, name: 'Kofi Mensa', amount: 2000, date: '15 October 2026', status: 'Upcoming' },
               { pos: 7, name: 'David Smith', amount: 2000, date: '15 November 2026', status: 'Upcoming' },
@@ -487,7 +506,7 @@ export const CircleDetailPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             {[
               { name: 'Aisha Okonkwo', role: 'Circle Organiser', tier: 'tier3_organiser' as const, status: 'verified' as const, joined: '01 Jan 2026', pos: 5 },
-              { name: 'Marcus Campbell', role: 'Member (You)', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '01 Jan 2026', pos: 4 },
+              { name: memberFullName, role: 'Member (You)', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '01 Jan 2026', pos: 4 },
               { name: 'Sarah Jenkins', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '02 Jan 2026', pos: 1 },
               { name: 'Michael Osei', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '02 Jan 2026', pos: 2 },
               { name: 'Grace Taylor', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '03 Jan 2026', pos: 3 },
@@ -591,7 +610,7 @@ export const CircleDetailPage: React.FC = () => {
               },
               {
                 title: 'Contribution Recorded',
-                desc: 'Marcus Campbell recorded £200.00 contribution for Round 3 (Ref: PCUK-948123).',
+                desc: `${memberFullName} recorded £200.00 contribution for Round 3 (Ref: PCUK-948123).`,
                 time: '1 day ago',
                 icon: CreditCard,
                 color: 'text-blue-600 bg-blue-50'

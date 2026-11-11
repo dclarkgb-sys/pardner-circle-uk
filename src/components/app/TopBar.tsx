@@ -18,7 +18,7 @@ interface TopBarProps {
 }
 
 export const TopBar: React.FC<TopBarProps> = ({ onOpenMobileMenu }) => {
-  const { userProfile, activeRole } = useAuth();
+  const { userProfile, activeRole, currentUser } = useAuth();
   const { notifications, markNotificationRead, markAllNotificationsRead } = useApp();
   const navigate = useNavigate();
 
@@ -46,9 +46,9 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenMobileMenu }) => {
     navigate(`/app/join?q=${encodeURIComponent(searchQuery)}`);
   };
 
-  const displayName = userProfile
-    ? `${userProfile.firstName} ${userProfile.lastName}`.trim()
-    : 'Marcus Campbell';
+  const displayName = userProfile?.firstName
+    ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim()
+    : currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Member';
 
   const roleTitle = activeRole === 'superadmin' || activeRole === 'Platform Administrator'
     ? 'Platform Administrator'

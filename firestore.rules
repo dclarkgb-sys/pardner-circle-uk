@@ -1,6 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
+    // Core Authentication & Security Helpers
+    // ==========================================
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -9,56 +18,199 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    match /users/{userId} {
-      allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated();
-      allow delete: if isAuthenticated();
+    // Trusted Admin Verification: Checks dedicated /admins document or verified platform emails
+    function isAdmin() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'admin@pardnercircleuk.com' ||
+        request.auth.token.email == 'soulskinhealing@gmail.com'
+      );
     }
 
+    // ==========================================
+    // 1. Users Collection: Privacy Protected & Anti-Privilege Escalation
+    // ==========================================
+    // Members can ONLY read their own profile. Other members' profiles are private.
+    // Members CANNOT promote themselves to admin, change role, or modify status/trustScore.
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && 
+        (!('role' in request.resource.data) || request.resource.data.role == 'Member') &&
+        (!('status' in request.resource.data) || request.resource.data.status == 'active');
+      allow update: if (
+        isOwner(userId) && 
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role', 'status', 'verified', 'trustScore', 'adminNotes', 'kycStatus', 'isSuperAdmin'
+        ])
+      ) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ==========================================
+    // 2. Administrators: Immutable from Client SDK
+    // ==========================================
+    match /admins/{adminId} {
+      allow read: if isAuthenticated() && (request.auth.uid == adminId || isAdmin());
+      allow write: if false; // Only manageable by backend Admin SDK
+    }
+
+    // ==========================================
+    // 3. Production Ledger: Accounts & Transactions (Server Authoritative)
+    // ==========================================
+    // Members can read their own account balance, but NEVER modify balances directly.
+    match /accounts/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false; // ONLY backend service logic can update balances
+    }
+
+    // Transactions: Immutable financial entries. Writeable ONLY by server.
+    match /transactions/{transactionId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false; // ONLY backend service logic can write transactions
+    }
+
+    // Withdrawals: Processed exclusively by server
+    match /withdrawals/{withdrawalId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false; // ONLY backend service logic can update withdrawals
+    }
+
+    // ==========================================
+    // 4. Save & Flex Collections (Server Governed)
+    // ==========================================
+    match /savings_accounts/{accountId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false; // Client balance edits strictly blocked
+    }
+
+    match /savings_contributions/{contributionId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false; // Written exclusively by server ledger logic
+    }
+
+    match /savings_withdrawals/{withdrawalId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false; // Processed exclusively by backend server
+    }
+
+    match /savings_applications/{applicationId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && 
+        request.resource.data.userId == request.auth.uid && 
+        request.resource.data.status == 'pending_review';
+      allow update, delete: if isAdmin();
+    }
+
+    match /savings_payouts/{payoutId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false; // Payouts disbursed exclusively by server
+    }
+
+    // ==========================================
+    // 5. Traditional Rotating Circles & Obligations
+    // ==========================================
     match /circles/{circleId} {
       allow read: if isAuthenticated();
-      allow create, update, delete: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
     }
 
     match /memberships/{membershipId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
     }
 
     match /contributions/{contributionId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && (resource.data.memberId == request.auth.uid || isAdmin());
+      allow write: if false; // Contributions confirmed only via verified webhooks / backend
     }
 
     match /payouts/{payoutId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && (resource.data.memberId == request.auth.uid || isAdmin());
+      allow write: if false; // Payout records created and marked only by backend
     }
 
-    match /notifications/{notificationId} {
-      allow read, write: if isAuthenticated();
+    match /circle_obligations/{obligationId} {
+      allow read: if isAuthenticated() && (resource.data.memberId == request.auth.uid || isAdmin());
+      allow write: if false; // Arrears & obligations computed by server
     }
 
-    match /messages/{messageId} {
-      allow read, write: if isAuthenticated();
+    // ==========================================
+    // 6. Contracts, Complaints & Receipts
+    // ==========================================
+    // Signed Legal Agreements: Append-only immutable contracts
+    match /agreements/{agreementId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Immutable contracts
+    }
+
+    // Complaints & Disputes: Users file 'open' disputes; updates managed by admin
+    match /complaints/{complaintId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && 
+        request.resource.data.userId == request.auth.uid && 
+        request.resource.data.status == 'open';
+      allow update, delete: if isAdmin();
     }
 
     match /receipts/{receiptId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && (resource.data.memberId == request.auth.uid || isAdmin());
+      allow write: if false; // Generated by server
     }
 
+    // ==========================================
+    // 7. System, Audit & Operational Collections
+    // ==========================================
+    // Audit Logs: Append-only forensics. Read-only for admins, NEVER writable from client.
     match /auditLogs/{logId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAdmin();
+      allow write: if false; // Server SDK only
     }
 
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false; // Server SDK only
+    }
+
+    // Processed Stripe Webhook Events: Strictly server-internal
+    match /processedStripeEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    // Notifications: User-scoped
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAuthenticated() && 
+        resource.data.userId == request.auth.uid && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow create, delete: if isAdmin();
+    }
+
+    // Support Tickets
     match /supportTickets/{ticketId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
     }
 
+    // Messages
+    match /messages/{messageId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // System Settings & Governance
     match /settings/{settingId} {
-      allow read: if true;
-      allow write: if isAuthenticated();
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
+    // Platform Stability & Health Snapshots
     match /platformStabilitySnapshots/{snapshotId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
     }
   }
 }

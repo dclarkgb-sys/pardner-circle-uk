@@ -184,12 +184,230 @@
         "createdAt": { "type": "string" }
       },
       "required": ["timestamp", "overallHealthScore", "activeCirclesCount", "systemStatus", "capturedBy"]
+    },
+    "savings_accounts": {
+      "title": "savings_accounts",
+      "type": "object",
+      "properties": {
+        "accountId": { "type": "string" },
+        "userId": { "type": "string" },
+        "planName": { "type": "string" },
+        "weeklyAmount": { "type": "number" },
+        "targetAmount": { "type": "number" },
+        "totalContributed": { "type": "number" },
+        "totalWithdrawn": { "type": "number" },
+        "availableBalance": { "type": "number" },
+        "startDate": { "type": "string" },
+        "maturityDate": { "type": "string" },
+        "weeksCompleted": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "matured", "closed", "paused"] },
+        "agreementSigned": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["accountId", "userId", "weeklyAmount", "targetAmount", "availableBalance", "status"]
+    },
+    "savings_withdrawals": {
+      "title": "savings_withdrawals",
+      "type": "object",
+      "properties": {
+        "withdrawalId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "userId": { "type": "string" },
+        "requestedAmount": { "type": "number" },
+        "clearedBalanceSnapshot": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "processing", "confirmed", "rejected"] },
+        "requestedAt": { "type": "string" }
+      },
+      "required": ["withdrawalId", "accountId", "userId", "requestedAmount", "status"]
+    },
+    "savings_applications": {
+      "title": "savings_applications",
+      "type": "object",
+      "properties": {
+        "applicationId": { "type": "string" },
+        "userId": { "type": "string" },
+        "selectedWeeklyPlan": { "type": "number" },
+        "affordabilityScore": { "type": "number" },
+        "kycVerified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["approved", "pending_review", "rejected"] },
+        "submittedAt": { "type": "string" }
+      },
+      "required": ["applicationId", "userId", "selectedWeeklyPlan", "status"]
+    },
+    "circle_obligations": {
+      "title": "circle_obligations",
+      "type": "object",
+      "properties": {
+        "obligationId": { "type": "string" },
+        "circleId": { "type": "string" },
+        "memberId": { "type": "string" },
+        "totalPledged": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "arrearsAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["good_standing", "in_arrears", "disputed", "completed"] }
+      },
+      "required": ["obligationId", "circleId", "memberId", "status"]
+    },
+    "agreements": {
+      "title": "agreements",
+      "type": "object",
+      "properties": {
+        "agreementId": { "type": "string" },
+        "type": { "type": "string" },
+        "referenceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "signedDate": { "type": "string" },
+        "documentHash": { "type": "string" }
+      },
+      "required": ["agreementId", "type", "referenceId", "userId", "signedDate"]
+    },
+    "complaints": {
+      "title": "complaints",
+      "type": "object",
+      "properties": {
+        "complaintId": { "type": "string" },
+        "userId": { "type": "string" },
+        "type": { "type": "string" },
+        "subject": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "under_review", "repayment_plan_agreed", "resolved"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["complaintId", "userId", "subject", "status"]
+    },
+    "accounts": {
+      "title": "accounts",
+      "type": "object",
+      "description": "Production ledger personal savings account per user UID",
+      "properties": {
+        "accountId": { "type": "string" },
+        "userId": { "type": "string" },
+        "weeklyAmount": { "type": "number" },
+        "targetAmount": { "type": "number" },
+        "totalContributed": { "type": "number" },
+        "totalWithdrawn": { "type": "number" },
+        "availableBalance": { "type": "number" },
+        "weeksCompleted": { "type": "number" },
+        "totalWeeks": { "type": "number" },
+        "startDate": { "type": "string" },
+        "maturityDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "matured", "closed", "pending"] },
+        "lastUpdated": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["accountId", "userId", "weeklyAmount", "targetAmount", "availableBalance", "status"]
+    },
+    "transactions": {
+      "title": "transactions",
+      "type": "object",
+      "description": "Production ledger immutable financial transactions",
+      "properties": {
+        "transactionId": { "type": "string" },
+        "userId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "type": { "type": "string", "enum": ["contribution", "withdrawal", "payout", "fee"] },
+        "amount": { "type": "number" },
+        "reference": { "type": "string" },
+        "source": { "type": "string" },
+        "status": { "type": "string", "enum": ["cleared", "pending", "failed", "reversed"] },
+        "actor": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "balanceAfter": { "type": "number" },
+        "notes": { "type": "string" }
+      },
+      "required": ["transactionId", "userId", "accountId", "type", "amount", "status", "timestamp", "actor"]
+    },
+    "withdrawals": {
+      "title": "withdrawals",
+      "type": "object",
+      "description": "Production ledger withdrawals",
+      "properties": {
+        "withdrawalId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "userId": { "type": "string" },
+        "requestedAmount": { "type": "number" },
+        "clearedBalanceSnapshot": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "processing", "confirmed", "rejected"] },
+        "requestedAt": { "type": "string" },
+        "providerReference": { "type": "string" },
+        "actor": { "type": "string" }
+      },
+      "required": ["withdrawalId", "accountId", "userId", "requestedAmount", "status"]
+    },
+    "processedStripeEvents": {
+      "title": "processedStripeEvents",
+      "type": "object",
+      "description": "Idempotency store for processed Stripe webhook events",
+      "properties": {
+        "eventId": { "type": "string" },
+        "eventType": { "type": "string" },
+        "processedAt": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["eventId", "processedAt", "status"]
+    },
+    "admins": {
+      "title": "admins",
+      "type": "object",
+      "description": "Verified system administrators for role lookup",
+      "properties": {
+        "adminId": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string" },
+        "grantedAt": { "type": "string" }
+      },
+      "required": ["adminId", "email", "grantedAt"]
     }
   },
   "firestore": {
+    "/accounts/{uid}": {
+      "schema": "accounts",
+      "description": "Production ledger accounts scoped by user UID."
+    },
+    "/transactions/{transactionId}": {
+      "schema": "transactions",
+      "description": "Immutable ledger transactions for all financial movements."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": "withdrawals",
+      "description": "Validated withdrawal records."
+    },
+    "/processedStripeEvents/{eventId}": {
+      "schema": "processedStripeEvents",
+      "description": "Server-side idempotency record of verified Stripe webhook events."
+    },
+    "/admins/{adminId}": {
+      "schema": "admins",
+      "description": "Verified administrators document store."
+    },
     "/platformStabilitySnapshots/{snapshotId}": {
       "schema": "platformStabilitySnapshots",
       "description": "Snapshots recording system health score, uptime reliability, and platform liquidity metrics."
+    },
+    "/savings_accounts/{accountId}": {
+      "schema": "savings_accounts",
+      "description": "PardnerCircle Save 6-month individual personal savings records."
+    },
+    "/savings_withdrawals/{withdrawalId}": {
+      "schema": "savings_withdrawals",
+      "description": "PardnerCircle Flex early access withdrawal requests from cleared personal balances."
+    },
+    "/savings_applications/{applicationId}": {
+      "schema": "savings_applications",
+      "description": "Qualification applications for PardnerCircle Save."
+    },
+    "/circle_obligations/{obligationId}": {
+      "schema": "circle_obligations",
+      "description": "Traditional rotating circle obligations, arrears and payout tracking."
+    },
+    "/agreements/{agreementId}": {
+      "schema": "agreements",
+      "description": "Immutable signed legal charters for traditional circles and personal savings."
+    },
+    "/complaints/{complaintId}": {
+      "schema": "complaints",
+      "description": "Member complaints, arrears repayment arrangements and dispute resolutions."
     }
   }
 }

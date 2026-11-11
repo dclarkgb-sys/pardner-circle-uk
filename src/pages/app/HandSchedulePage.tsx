@@ -28,7 +28,7 @@ export const HandSchedulePage: React.FC = () => {
     { pos: 3, name: 'Grace Taylor', amount: potAmount, date: '15 July 2026', status: 'Completed', paidOn: '15 July 2026' },
     { 
       pos: 4, 
-      name: `${userProfile?.firstName || 'Marcus'} ${userProfile?.lastName || 'Campbell'} (YOU)`, 
+      name: `${userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'You' : 'You'} (YOU)`, 
       amount: potAmount, 
       date: '15 August 2026', 
       status: 'Current Payout', 

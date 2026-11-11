@@ -25,7 +25,8 @@ import {
 
 import { 
   sendAnnouncementEmailNotification, 
-  sendRoleChangeEmailNotification 
+  sendRoleChangeEmailNotification,
+  sendReceiptEmailNotification 
 } from './services/emailNotificationService';
 
 import { Navbar } from './components/common/Navbar';
@@ -57,7 +58,7 @@ import { MembershipUpgradeModal } from './components/membership/MembershipUpgrad
 import { FreeVsMembershipSection } from './components/membership/FreeVsMembershipSection';
 
 function MainContent() {
-  const { activeRole, userProfile } = useAuth();
+  const { activeRole, userProfile, currentUser } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   
@@ -116,8 +117,8 @@ function MainContent() {
     {
       messageId: 'msg_2',
       circleId: 'circle_brixton_01',
-      senderId: 'user_member_1',
-      senderName: 'Marcus Campbell',
+      senderId: 'user_member_trevor',
+      senderName: 'Trevor Bailey',
       content: 'Thanks Aisha! Sent my contribution via direct bank transfer.',
       type: 'chat',
       createdAt: '2026-07-21T14:20:00Z'
@@ -146,7 +147,7 @@ function MainContent() {
 
   const handleCreateCircle = (newCircle: Partial<Circle>) => {
     // Free Tier Limit Check: User can create 1 free circle
-    const myCreatedCirclesCount = circles.filter(c => c.administratorId === (userProfile?.userId || 'user_admin_1')).length;
+    const myCreatedCirclesCount = circles.filter(c => c.administratorId === (userProfile?.userId || currentUser?.uid)).length;
     if (!isSubscribed && myCreatedCirclesCount >= 1) {
       setPaywallReason({
         title: "Membership Required",
@@ -187,7 +188,8 @@ function MainContent() {
 
   const handleJoinRequest = (circleId: string) => {
     // Free Tier Limit Check: User can join 1 free circle
-    const myJoinedCount = memberships.filter(m => m.userId === (userProfile?.userId || 'user_member_1')).length;
+    const currentUid = userProfile?.userId || currentUser?.uid || '';
+    const myJoinedCount = memberships.filter(m => m.userId === currentUid).length;
     if (!isSubscribed && myJoinedCount >= 1) {
       setPaywallReason({
         title: "Membership Required",
@@ -201,9 +203,9 @@ function MainContent() {
     const newMem: Membership = {
       membershipId: `mem_${Date.now()}`,
       circleId,
-      userId: userProfile?.userId || 'user_member_1',
-      userName: `${userProfile?.firstName || 'Marcus'} ${userProfile?.lastName || 'Campbell'}`,
-      userEmail: userProfile?.email || 'marcus.campbell@example.co.uk',
+      userId: currentUid,
+      userName: `${userProfile?.firstName || ''} ${userProfile?.lastName || ''}`.trim() || userProfile?.displayName || 'Member',
+      userEmail: userProfile?.email || currentUser?.email || '',
       joinedDate: new Date().toISOString().slice(0, 10),
       rotationPosition: (target?.currentMembers || 1) + 1,
       handDate: 'TBD',
@@ -214,7 +216,7 @@ function MainContent() {
     // Add notification
     const notif: AppNotification = {
       notificationId: `notif_${Date.now()}`,
-      userId: userProfile?.userId || 'user_member_1',
+      userId: currentUid,
       title: 'Join Request Submitted',
       message: `Your request to join ${target?.circleName || 'the circle'} is pending organiser approval.`,
       type: 'reminder',
@@ -265,17 +267,19 @@ function MainContent() {
       const targetCircle = circles.find(cir => cir.circleId === contrib.circleId);
 
       try {
+        const currentUid = userProfile?.userId || currentUser?.uid || '';
+        const memberDisplayName = userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() : 'Member';
         const newVaultDoc = await generateAndSaveContributionReceipt({
           contribution: contrib,
           circle: targetCircle,
-          user: userProfile || { userId: contrib.memberId, firstName: 'Marcus', lastName: 'Campbell' }
+          user: userProfile || { userId: contrib.memberId || currentUid, firstName: memberDisplayName, lastName: '' }
         });
 
         setVaultDocuments(prev => [newVaultDoc, ...prev]);
 
         const notif: AppNotification = {
           notificationId: `notif_rec_${Date.now()}`,
-          userId: contrib.memberId || userProfile?.userId || 'user_member_1',
+          userId: contrib.memberId || currentUid,
           title: 'PDF Receipt Generated & Saved',
           message: `Official receipt for £${contrib.amount} contribution was automatically created and saved to your DocumentVault in Firebase Storage.`,
           type: 'received',
@@ -283,6 +287,22 @@ function MainContent() {
           createdAt: new Date().toISOString()
         };
         setNotifications(prev => [notif, ...prev]);
+
+        // Dispatch transactional receipt email using official sender: admin@pardnercircleuk.com
+        const recipientEmail = userProfile?.email || currentUser?.email;
+        if (recipientEmail) {
+          sendReceiptEmailNotification({
+            recipientEmail,
+            recipientName: memberDisplayName,
+            circleName: targetCircle?.circleName || 'Pardner Circle UK',
+            amount: contrib.amount,
+            paymentReference: contrib.paymentReference || `REC-${contrib.contributionId.toUpperCase()}`,
+            paidDate: contrib.paidDate || new Date().toISOString().slice(0, 10),
+            receiptNumber: newVaultDoc.documentId,
+          }).catch(emailErr => {
+            console.warn('Optional receipt email dispatch deferred:', emailErr);
+          });
+        }
       } catch (err) {
         console.error('Error generating PDF receipt for vault:', err);
       }
@@ -303,11 +323,13 @@ function MainContent() {
   };
 
   const handleSendMessage = (circleId: string, content: string) => {
+    const currentUid = userProfile?.userId || currentUser?.uid || '';
+    const memberDisplayName = userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() : (userProfile?.displayName || 'Member');
     const msg: Message = {
       messageId: `msg_${Date.now()}`,
       circleId,
-      senderId: userProfile?.userId || 'user_member_1',
-      senderName: `${userProfile?.firstName || 'Marcus'} ${userProfile?.lastName || 'Campbell'}`,
+      senderId: currentUid,
+      senderName: memberDisplayName,
       content,
       type: 'chat',
       createdAt: new Date().toISOString()
@@ -340,7 +362,7 @@ function MainContent() {
         circleId,
         title,
         content: message,
-        authorName: `${userProfile?.firstName || 'Aisha'} ${userProfile?.lastName || 'Okonkwo'}`,
+        authorName: userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'Circle Organiser' : 'Circle Organiser',
         recipients,
       });
     } catch (err) {
@@ -379,9 +401,10 @@ function MainContent() {
       return c;
     }));
 
+    const currentUid = userProfile?.userId || currentUser?.uid || '';
     const notif: AppNotification = {
       notificationId: `notif_wl_${Date.now()}`,
-      userId: userProfile?.userId || 'user_member_1',
+      userId: currentUid,
       title: 'Waiting List Spot Reserved',
       message: `You are #${(circle.waitingListCount || 0) + 1} on the waiting list for ${circle.circleName}. We will notify you when ${circle.nextCircleName || 'the next circle'} launches!`,
       type: 'reminder',
@@ -599,7 +622,7 @@ function MainContent() {
           setIsSubscribed(true);
           const notif: AppNotification = {
             notificationId: `notif_upg_${Date.now()}`,
-            userId: userProfile?.userId || 'user_member_1',
+            userId: userProfile?.userId || currentUser?.uid || '',
             title: 'Membership Activated (£4.99/month)',
             message: 'You now have unlimited circles, admin dashboards, rotation schedule editors, digital receipts, and compliance logs unlocked.',
             type: 'received',

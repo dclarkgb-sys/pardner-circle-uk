@@ -51,7 +51,7 @@ export const LandingPage: React.FC = () => {
 
             {/* Subtitle */}
             <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto font-light">
-              Organise and track your group's traditional rotating savings circle (Pardner, Susu, Committee, or Tontine) with complete transparency, automated reminders, and instant digital receipts.
+              Build financial resilience through trusted community savings circles designed for UK communities.
             </p>
 
             {/* CTA Buttons */}
@@ -76,6 +76,116 @@ export const LandingPage: React.FC = () => {
             <div className="pt-4 flex items-center justify-center gap-2 text-xs text-amber-300 font-semibold">
               <Lock className="w-3.5 h-3.5 text-amber-400" />
               <span>No credit checks • No bank connections required • Pure digital record-keeping</span>
+            </div>
+          </div>
+        </section>
+
+        {/* 1B. PARDNERCIRCLE UK 2.0 COMBINED PLATFORM BLUEPRINT SHOWCASE */}
+        <section className="py-12 bg-slate-950 border-b border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="text-center max-w-2xl mx-auto space-y-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                PardnerCircle UK 2.0 Blueprint
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                One Platform. Two Savings Products. One Early-Access Facility.
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-400">
+                Preserving the original traditional rotating Pardner system while adding a completely separate personal savings service.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              
+              {/* Product 1: Traditional Pardner */}
+              <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4 relative hover:border-emerald-500/40 transition flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      Product A • Retained Foundation
+                    </span>
+                    <span className="text-[11px] font-bold text-amber-400">Rotating Pot</span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-white">Traditional Pardner</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    The original community rotating savings circles. Members contribute towards a common pot and receive a scheduled lump-sum payout on their hand date.
+                  </p>
+                  <ul className="text-xs text-slate-300 space-y-1.5 pt-1">
+                    <li className="flex items-center gap-2">✓ Verified payments before recording</li>
+                    <li className="flex items-center gap-2">✓ Arrears and obligation tracking</li>
+                    <li className="flex items-center gap-2">✓ Signed circle agreement required</li>
+                  </ul>
+                </div>
+                <Link
+                  to="/explore"
+                  className="pt-3 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1.5"
+                >
+                  <span>Explore Rotating Circles</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {/* Product 2: PardnerCircle Save */}
+              <div className="p-6 rounded-3xl bg-slate-900 border border-emerald-500/30 space-y-4 relative hover:border-emerald-400 transition flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      Product B • New Product
+                    </span>
+                    <span className="text-[11px] font-bold text-emerald-300">6-Month Term</span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-white">PardnerCircle Save</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    An individual 6-month savings plan. Each member saves towards their own goal. There is no rotating pot and no other member receives your funds.
+                  </p>
+                  <ul className="text-xs text-slate-300 space-y-1.5 pt-1">
+                    <li className="flex items-center gap-2">✓ £10, £20, £30, £50, or £100/week plans</li>
+                    <li className="flex items-center gap-2">✓ Separate personal financial ledger</li>
+                    <li className="flex items-center gap-2">✓ Full payout at 6-month maturity</li>
+                  </ul>
+                </div>
+                <Link
+                  to="/app"
+                  className="pt-3 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1.5"
+                >
+                  <span>View Save Plans</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {/* Product 3: PardnerCircle Flex */}
+              <div className="p-6 rounded-3xl bg-slate-900 border border-amber-500/30 space-y-4 relative hover:border-amber-400 transition flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      Product C • Early Access
+                    </span>
+                    <span className="text-[11px] font-bold text-amber-300">Instant Liquidity</span>
+                  </div>
+                  <h3 className="text-lg font-extrabold text-white">PardnerCircle Flex</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Early access to a member's own available personal savings before maturity. Capped strictly to cleared funds with anti-overdraw protection.
+                  </p>
+                  <ul className="text-xs text-slate-300 space-y-1.5 pt-1">
+                    <li className="flex items-center gap-2">✓ Access available cleared funds anytime</li>
+                    <li className="flex items-center gap-2">✓ Zero drawing from other members</li>
+                    <li className="flex items-center gap-2">✓ Traditional funds cannot be cross-used</li>
+                  </ul>
+                </div>
+                <Link
+                  to="/app"
+                  className="pt-3 text-xs font-bold text-amber-400 hover:text-amber-300 transition flex items-center gap-1.5"
+                >
+                  <span>Learn about Flex</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+            </div>
+
+            {/* Non-Custodial Disclosures */}
+            <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400 max-w-3xl mx-auto">
+              <strong className="text-slate-300">Dual-Ledger Protection:</strong> Traditional Pardner and PardnerCircle Save records remain completely separate. They are never co-mingled or used to offset each other's shortfalls.
             </div>
           </div>
         </section>

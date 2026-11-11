@@ -345,14 +345,12 @@ export const InviteMember: React.FC<InviteMemberProps> = ({
 
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                Sending As
+                Official Platform Sender
               </label>
-              <input
-                type="text"
-                readOnly
-                value={adminName}
-                className="w-full bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-400 focus:outline-none"
-              />
+              <div className="w-full bg-slate-900/80 border border-emerald-900/40 rounded-lg px-3 py-2 text-xs text-emerald-300 font-mono flex items-center justify-between">
+                <span>admin@pardnercircleuk.com</span>
+                <span className="text-[10px] text-slate-400 font-sans">({adminName})</span>
+              </div>
             </div>
           </div>
 

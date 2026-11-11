@@ -69,14 +69,14 @@ export const ReceiptLogsView: React.FC<Props> = ({
         user: currentUser || {
           userId: contribution.memberId,
           name: contribution.memberName || 'Circle Member',
-          email: 'member@pardnercircle.co.uk',
+          email: 'admin@pardnercircleuk.com',
           reliabilityScore: 98,
           joinDate: '2026-01-01',
           kycStatus: 'verified',
         },
       });
     } catch (err: any) {
-      alert(`Receipt Download Error: ${err.message}`);
+      console.error('Receipt Download Error:', err);
     } finally {
       setGeneratingId(null);
     }

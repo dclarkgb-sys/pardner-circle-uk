@@ -34,7 +34,7 @@ export const TrustDashboard: React.FC<Props> = ({
   onOpenCertificate
 }) => {
   const memberContributions = contributions.filter(
-    c => c.circleId === circle.circleId && (c.memberId === userProfile?.userId || c.memberId === 'user_member_1')
+    c => c.circleId === circle.circleId && (userProfile?.userId ? c.memberId === userProfile.userId : false)
   );
 
   const completedContributions = memberContributions.filter(c => c.status === 'paid').length;

@@ -31,6 +31,7 @@ export const CircleSettingsView: React.FC<Props> = ({
   const [maximumMembers, setMaximumMembers] = useState(circle.maximumMembers || 10);
   const [category, setCategory] = useState<CircleCategory>(circle.category || 'savings');
   const [status, setStatus] = useState<Circle['status']>(circle.status || 'active');
+  const [circleNotes, setCircleNotes] = useState(circle.circleNotes || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
@@ -43,6 +44,7 @@ export const CircleSettingsView: React.FC<Props> = ({
         maximumMembers: Number(maximumMembers),
         category,
         status,
+        circleNotes,
       });
     }
     setSavedSuccess(true);
@@ -173,6 +175,25 @@ export const CircleSettingsView: React.FC<Props> = ({
               <option value="completed">Completed Cycle</option>
             </select>
           </div>
+        </div>
+
+        {/* Circle Notes / Custom Guidelines */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+              Circle Notes & Community Guidelines
+            </label>
+            <span className="text-[11px] text-slate-400 font-medium">
+              Visible to all circle members
+            </span>
+          </div>
+          <textarea
+            rows={4}
+            value={circleNotes}
+            onChange={(e) => setCircleNotes(e.target.value)}
+            placeholder="Document custom circle rules, payment deadlines, handover meeting arrangements, bank reference instructions, or communication preferences..."
+            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:outline-none focus:border-emerald-700 leading-relaxed placeholder:text-slate-400"
+          />
         </div>
 
         {/* Calculated Pot Summary */}

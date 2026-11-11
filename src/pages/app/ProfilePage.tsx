@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   User, 
   Mail, 
@@ -32,11 +32,20 @@ export const ProfilePage: React.FC = () => {
   const [activeSection, setActiveSection] = useState<'personal' | 'kyc' | 'security' | 'notifications' | 'privacy' | 'payment_methods'>('personal');
 
   // Personal state
-  const [firstName, setFirstName] = useState(userProfile?.firstName || 'Marcus');
-  const [lastName, setLastName] = useState(userProfile?.lastName || 'Campbell');
-  const [phone, setPhone] = useState(userProfile?.phone || '+44 7700 900123');
-  const [address, setAddress] = useState(userProfile?.address || '14 Brixton Hill, London, SW2 1RD');
+  const [firstName, setFirstName] = useState(userProfile?.firstName || '');
+  const [lastName, setLastName] = useState(userProfile?.lastName || '');
+  const [phone, setPhone] = useState(userProfile?.phone || '');
+  const [address, setAddress] = useState(userProfile?.address || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
+    if (userProfile) {
+      if (userProfile.firstName) setFirstName(userProfile.firstName);
+      if (userProfile.lastName) setLastName(userProfile.lastName);
+      if (userProfile.phone) setPhone(userProfile.phone);
+      if (userProfile.address) setAddress(userProfile.address);
+    }
+  }, [userProfile]);
 
   // Security state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -89,7 +98,7 @@ export const ProfilePage: React.FC = () => {
 
             <p className="text-xs text-slate-500 font-medium flex items-center justify-center sm:justify-start gap-1.5">
               <Mail className="w-3.5 h-3.5 text-slate-400" />
-              {userProfile?.email || 'marcus.campbell@example.co.uk'}
+              {userProfile?.email || 'member@pardnercircleuk.com'}
               <span className="mx-1">•</span>
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
               Member since Jan 2026
@@ -282,7 +291,7 @@ export const ProfilePage: React.FC = () => {
                 <input
                   type="email"
                   disabled
-                  value={userProfile?.email || 'marcus.campbell@example.co.uk'}
+                  value={userProfile?.email || ''}
                   className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-500 cursor-not-allowed outline-none font-medium"
                 />
               </div>
@@ -482,7 +491,9 @@ export const ProfilePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Account Name</span>
-              <p className="text-sm font-extrabold text-slate-900">Marcus Campbell</p>
+              <p className="text-sm font-extrabold text-slate-900">
+                {userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'Account Holder' : 'Account Holder'}
+              </p>
               <span className="text-[11px] text-slate-500">Matches verified ID</span>
             </div>
 

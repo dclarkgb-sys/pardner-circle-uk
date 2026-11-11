@@ -12,39 +12,17 @@ import {
   FileCheck 
 } from 'lucide-react';
 import { SupportTicket, SupportTicketCategory } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 interface Props {
   userEmail?: string;
   userName?: string;
 }
 
-export const INITIAL_TICKETS: SupportTicket[] = [
-  {
-    ticketId: 'TICK-9081',
-    userId: 'user_member_1',
-    userName: 'Aisha Member',
-    userEmail: 'aisha@example.com',
-    subject: 'Verification query for payment reference #PAY-9921',
-    category: 'payment_issue',
-    message: 'Submitted payment reference on Friday, waiting for organiser confirmation.',
-    status: 'in_progress',
-    createdAt: '2026-07-26 14:30',
-    circleName: 'London Entrepreneurs Pot'
-  },
-  {
-    ticketId: 'TICK-8120',
-    userId: 'user_member_1',
-    userName: 'Aisha Member',
-    userEmail: 'aisha@example.com',
-    subject: 'Request to update preferred payment frequency',
-    category: 'general',
-    message: 'Wanted to check if I can switch to fortnightly on my next Circle.',
-    status: 'resolved',
-    createdAt: '2026-06-10 10:15'
-  }
-];
+export const INITIAL_TICKETS: SupportTicket[] = [];
 
 export const DisputeResolutionCentre: React.FC<Props> = ({ userEmail = 'member@example.com', userName = 'Valued Member' }) => {
+  const { userProfile, currentUser } = useAuth();
   const [tickets, setTickets] = useState<SupportTicket[]>(INITIAL_TICKETS);
   const [showCreateModal, setShowCreateModal] = useState(false);
   
@@ -62,7 +40,7 @@ export const DisputeResolutionCentre: React.FC<Props> = ({ userEmail = 'member@e
 
     const newTicket: SupportTicket = {
       ticketId: `TICK-${Math.floor(1000 + Math.random() * 9000)}`,
-      userId: 'user_member_1',
+      userId: userProfile?.userId || currentUser?.uid || 'user_guest',
       userName,
       userEmail,
       subject,

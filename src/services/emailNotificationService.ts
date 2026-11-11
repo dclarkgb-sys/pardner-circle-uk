@@ -1,6 +1,9 @@
 import { httpsCallable } from "firebase/functions";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db, functions } from "../firebase";
+import { EMAIL_CONFIG, wrapTransactionalEmail } from "../config/emailConfig";
+
+export { EMAIL_CONFIG, wrapTransactionalEmail };
 
 export interface RoleChangeNotificationPayload {
   userId: string;
@@ -27,6 +30,37 @@ export interface CircleAnnouncementPayload {
   }>;
 }
 
+export interface CircleInvitePayload {
+  recipientEmail: string;
+  recipientName?: string;
+  circleId: string;
+  circleName?: string;
+  invitedBy?: string;
+  inviteCode: string;
+  inviteLink: string;
+  customMessage?: string;
+  role?: string;
+}
+
+export interface ReceiptEmailPayload {
+  recipientEmail: string;
+  recipientName?: string;
+  circleName: string;
+  amount: number;
+  paymentReference: string;
+  paidDate: string;
+  receiptNumber: string;
+}
+
+export interface PayoutEmailPayload {
+  recipientEmail: string;
+  recipientName?: string;
+  circleName: string;
+  handAmount: number;
+  rotationPosition: number;
+  disbursedDate: string;
+}
+
 export interface EmailNotificationResult {
   success: boolean;
   method: "cloud_function" | "firestore_trigger" | "in_app_fallback";
@@ -36,7 +70,7 @@ export interface EmailNotificationResult {
 
 /**
  * Sends an email notification to a circle member when their role changes.
- * Invokes Firebase Cloud Function trigger, with automatic fallback to Firestore document trigger.
+ * Uses official sender: Pardner Circle UK <admin@pardnercircleuk.com>
  */
 export async function sendRoleChangeEmailNotification(
   payload: RoleChangeNotificationPayload
@@ -48,28 +82,38 @@ export async function sendRoleChangeEmailNotification(
     circleId,
     circleName = "Pardner Circle",
     newRole,
-    updatedBy = "Circle Admin",
+    updatedBy = "Circle Organiser",
   } = payload;
 
-  const subject = `Role Update: You are now a ${newRole === "admin" ? "Circle Admin" : "Member"} in ${circleName}`;
-  const htmlContent = `
-    <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; rounded: 8px;">
-      <h2 style="color: #059669;">Pardner Circle UK</h2>
-      <h3>Hello ${userName},</h3>
-      <p>Your access role in <strong>${circleName}</strong> has been updated by <em>${updatedBy}</em>.</p>
-      <div style="background-color: #f1f5f9; padding: 15px; border-radius: 6px; margin: 15px 0;">
-        <p style="margin: 0; font-weight: bold;">New Role: <span style="color: #0d9488; text-transform: uppercase;">${newRole}</span></p>
-      </div>
-      <p>Log in to Pardner Circle UK to access your updated circle features and tools.</p>
-      <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-      <p style="font-size: 12px; color: #64748b;">Unity • Prosperity • Growth • Strength</p>
+  const subject = `Role Update: You are now a ${newRole === "admin" ? "Circle Organiser" : "Member"} in ${circleName}`;
+  const contentHtml = `
+    <p>Your access role in <strong>${circleName}</strong> has been updated by <em>${updatedBy}</em>.</p>
+    <div style="background-color: #f1f5f9; padding: 16px; border-radius: 8px; margin: 18px 0; border-left: 4px solid #059669;">
+      <p style="margin: 0; font-size: 13px; font-weight: bold; color: #334155;">Updated Access Role:</p>
+      <p style="margin: 4px 0 0 0; font-size: 18px; font-weight: 800; color: #0d9488; text-transform: uppercase;">${newRole}</p>
+    </div>
+    <p>Log in to Pardner Circle UK to access your updated circle features, rotation schedule, and management tools.</p>
+    <div style="background-color: #f8fafc; padding: 12px; border-radius: 6px; font-size: 12px; color: #64748b; margin-top: 20px;">
+      <strong>Security note:</strong> This is an automated notification from our single official platform address: <code>admin@pardnercircleuk.com</code>.
     </div>
   `;
 
-  // 1. Attempt Cloud Function Callable trigger
+  const htmlContent = wrapTransactionalEmail({
+    title: subject,
+    recipientName: userName,
+    contentHtml,
+    actionButton: {
+      label: "Open My Circle",
+      url: window.location.origin,
+    },
+  });
+
+  // 1. Attempt Cloud Function Callable trigger with official sender metadata
   try {
     const sendRoleChangeEmail = httpsCallable<{
       to: string;
+      from: string;
+      replyTo: string;
       subject: string;
       html: string;
       circleId: string;
@@ -80,6 +124,8 @@ export async function sendRoleChangeEmailNotification(
 
     const response = await sendRoleChangeEmail({
       to: userEmail,
+      from: EMAIL_CONFIG.FORMATTED_FROM,
+      replyTo: EMAIL_CONFIG.REPLY_TO,
       subject,
       html: htmlContent,
       circleId,
@@ -88,7 +134,6 @@ export async function sendRoleChangeEmailNotification(
       type: "ROLE_CHANGE",
     });
 
-    // Also write to in-app notifications
     await createInAppNotification(userId, circleId, subject, `Your role in ${circleName} was changed to ${newRole}.`);
 
     return {
@@ -97,20 +142,30 @@ export async function sendRoleChangeEmailNotification(
       messageId: response.data?.messageId,
     };
   } catch (cloudFnError) {
-    console.warn("Cloud Function direct call failed/unreachable, falling back to Firestore trigger extension:", cloudFnError);
+    console.warn("Cloud Function direct call failed, falling back to Firestore trigger:", cloudFnError);
   }
 
-  // 2. Firestore Mail Collection Trigger (Firebase Trigger Email extension / Cloud Function Firestore Trigger)
+  // 2. Firestore Mail Collection Trigger with official sender
   try {
     const mailDocRef = await addDoc(collection(db, "mail"), {
       to: [userEmail],
+      from: EMAIL_CONFIG.FORMATTED_FROM,
+      replyTo: EMAIL_CONFIG.REPLY_TO,
       message: {
+        from: EMAIL_CONFIG.FORMATTED_FROM,
+        replyTo: EMAIL_CONFIG.REPLY_TO,
+        headers: {
+          "From": EMAIL_CONFIG.FORMATTED_FROM,
+          "Reply-To": EMAIL_CONFIG.REPLY_TO,
+        },
         subject,
         html: htmlContent,
-        text: `Hello ${userName}, your role in ${circleName} has been updated to ${newRole}.`,
+        text: `From: ${EMAIL_CONFIG.FORMATTED_FROM}\nReply-To: ${EMAIL_CONFIG.REPLY_TO}\n\nHello ${userName},\n\nYour role in ${circleName} has been updated to ${newRole} by ${updatedBy}.\n\nLog in to access your updated features: ${window.location.origin}`,
       },
       metadata: {
         type: "ROLE_CHANGE",
+        sender: EMAIL_CONFIG.EMAIL_FROM,
+        replyTo: EMAIL_CONFIG.REPLY_TO,
         circleId,
         userId,
         newRole,
@@ -118,7 +173,6 @@ export async function sendRoleChangeEmailNotification(
       },
     });
 
-    // Also create in-app notification
     await createInAppNotification(userId, circleId, subject, `Your role in ${circleName} was changed to ${newRole}.`);
 
     return {
@@ -128,10 +182,7 @@ export async function sendRoleChangeEmailNotification(
     };
   } catch (firestoreError) {
     console.error("Failed to write to Firestore mail trigger collection:", firestoreError);
-    
-    // In-app notification fallback
     await createInAppNotification(userId, circleId, subject, `Your role in ${circleName} was changed to ${newRole}.`);
-    
     return {
       success: false,
       method: "in_app_fallback",
@@ -142,7 +193,7 @@ export async function sendRoleChangeEmailNotification(
 
 /**
  * Sends email notifications to members when a new announcement is posted in their circle.
- * Invokes Firebase Cloud Function trigger, with fallback to Firestore document triggers.
+ * Uses official sender: Pardner Circle UK <admin@pardnercircleuk.com>
  */
 export async function sendAnnouncementEmailNotification(
   payload: CircleAnnouncementPayload
@@ -153,26 +204,32 @@ export async function sendAnnouncementEmailNotification(
     announcementId,
     title,
     content,
-    authorName = "Circle Admin",
+    authorName = "Circle Organiser",
     recipients,
   } = payload;
 
   const results: EmailNotificationResult[] = [];
+  const subject = `📢 [${circleName}] ${title}`;
 
-  const subject = `New Announcement in ${circleName}: ${title}`;
-  const htmlContent = `
-    <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
-      <h2 style="color: #059669;">Pardner Circle UK</h2>
-      <h3 style="color: #0f172a;">📢 ${title}</h3>
-      <p style="font-size: 13px; color: #64748b;">Posted by <strong>${authorName}</strong> in <strong>${circleName}</strong></p>
-      <div style="background-color: #f8fafc; padding: 15px; border-left: 4px solid #059669; margin: 15px 0; border-radius: 4px;">
-        <p style="margin: 0; line-height: 1.5;">${content.replace(/\n/g, "<br/>")}</p>
-      </div>
-      <p>Log into Pardner Circle UK to view full circle updates and participate in discussion.</p>
-      <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-      <p style="font-size: 12px; color: #64748b;">Unity • Prosperity • Growth • Strength</p>
+  const contentHtml = `
+    <p style="font-size: 13px; color: #64748b; margin-top: 0;">
+      Official announcement posted by <strong>${authorName}</strong> in <strong>${circleName}</strong>:
+    </p>
+    <div style="background-color: #f8fafc; padding: 18px; border-left: 4px solid #059669; margin: 18px 0; border-radius: 6px;">
+      <h3 style="margin: 0 0 10px 0; color: #0f172a; font-size: 16px;">${title}</h3>
+      <p style="margin: 0; line-height: 1.6; color: #334155;">${content.replace(/\n/g, "<br/>")}</p>
     </div>
+    <p>Please log in to your Pardner Circle UK dashboard to review circle progress and confirm payment deadlines.</p>
   `;
+
+  const htmlContent = wrapTransactionalEmail({
+    title: subject,
+    contentHtml,
+    actionButton: {
+      label: "View Circle Announcements",
+      url: window.location.origin,
+    },
+  });
 
   // 1. Try single batch Cloud Function Callable if available
   try {
@@ -183,6 +240,8 @@ export async function sendAnnouncementEmailNotification(
       content: string;
       subject: string;
       html: string;
+      from: string;
+      replyTo: string;
       recipients: Array<{ userId: string; email: string }>;
     }, { results?: EmailNotificationResult[] }>(functions, "sendAnnouncementEmail");
 
@@ -193,10 +252,11 @@ export async function sendAnnouncementEmailNotification(
       content,
       subject,
       html: htmlContent,
+      from: EMAIL_CONFIG.FORMATTED_FROM,
+      replyTo: EMAIL_CONFIG.REPLY_TO,
       recipients: recipients.map((r) => ({ userId: r.userId, email: r.email })),
     });
 
-    // Create in-app notifications for all recipients
     for (const recipient of recipients) {
       await createInAppNotification(
         recipient.userId,
@@ -215,7 +275,7 @@ export async function sendAnnouncementEmailNotification(
       method: "cloud_function",
     }));
   } catch (cloudFnError) {
-    console.warn("Cloud Function sendAnnouncementEmail call failed/unreachable, falling back to Firestore triggers:", cloudFnError);
+    console.warn("Cloud Function sendAnnouncementEmail call failed, falling back to Firestore triggers:", cloudFnError);
   }
 
   // 2. Fallback: Write each notification to Firestore `mail` trigger collection
@@ -223,13 +283,23 @@ export async function sendAnnouncementEmailNotification(
     try {
       const mailDocRef = await addDoc(collection(db, "mail"), {
         to: [recipient.email],
+        from: EMAIL_CONFIG.FORMATTED_FROM,
+        replyTo: EMAIL_CONFIG.REPLY_TO,
         message: {
+          from: EMAIL_CONFIG.FORMATTED_FROM,
+          replyTo: EMAIL_CONFIG.REPLY_TO,
+          headers: {
+            "From": EMAIL_CONFIG.FORMATTED_FROM,
+            "Reply-To": EMAIL_CONFIG.REPLY_TO,
+          },
           subject,
           html: htmlContent,
-          text: `📢 Announcement from ${authorName} in ${circleName}: ${title}\n\n${content}`,
+          text: `From: ${EMAIL_CONFIG.FORMATTED_FROM}\nReply-To: ${EMAIL_CONFIG.REPLY_TO}\n\nAnnouncement in ${circleName} by ${authorName}:\n\n${title}\n\n${content}\n\nVisit: ${window.location.origin}`,
         },
         metadata: {
           type: "ANNOUNCEMENT",
+          sender: EMAIL_CONFIG.EMAIL_FROM,
+          replyTo: EMAIL_CONFIG.REPLY_TO,
           circleId,
           announcementId,
           userId: recipient.userId,
@@ -251,14 +321,12 @@ export async function sendAnnouncementEmailNotification(
       });
     } catch (err) {
       console.error(`Failed to send email to ${recipient.email}:`, err);
-
       await createInAppNotification(
         recipient.userId,
         circleId,
         `📢 ${title}`,
         `${authorName} posted an announcement in ${circleName}.`
       );
-
       results.push({
         success: false,
         method: "in_app_fallback",
@@ -270,20 +338,9 @@ export async function sendAnnouncementEmailNotification(
   return results;
 }
 
-export interface CircleInvitePayload {
-  recipientEmail: string;
-  recipientName?: string;
-  circleId: string;
-  circleName?: string;
-  invitedBy?: string;
-  inviteCode: string;
-  inviteLink: string;
-  customMessage?: string;
-  role?: string;
-}
-
 /**
- * Sends an invitation email to join a circle via Cloud Function trigger or Firestore mail collection trigger.
+ * Sends an invitation email to join a circle.
+ * Uses official sender: Pardner Circle UK <admin@pardnercircleuk.com>
  */
 export async function sendCircleInviteEmail(
   payload: CircleInvitePayload
@@ -293,7 +350,7 @@ export async function sendCircleInviteEmail(
     recipientName = "Future Circle Member",
     circleId,
     circleName = "Pardner Circle",
-    invitedBy = "Circle Admin",
+    invitedBy = "Circle Organiser",
     inviteCode,
     inviteLink,
     customMessage,
@@ -301,54 +358,43 @@ export async function sendCircleInviteEmail(
   } = payload;
 
   const subject = `You're invited to join ${circleName} on Pardner Circle UK!`;
-  const htmlContent = `
-    <div style="font-family: Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
-      <div style="text-align: center; padding-bottom: 16px; border-bottom: 2px solid #059669;">
-        <h2 style="color: #059669; margin: 0;">Pardner Circle UK</h2>
-        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">Community Savings • Rotating Funds • Financial Trust</p>
+  const contentHtml = `
+    <p><strong>${invitedBy}</strong> has invited you to join the trusted rotating savings circle: <strong>${circleName}</strong> as a <strong>${role}</strong>.</p>
+
+    ${customMessage ? `
+      <div style="background-color: #f8fafc; padding: 14px 18px; border-left: 4px solid #0d9488; margin: 16px 0; border-radius: 4px; font-style: italic; color: #475569;">
+        "${customMessage}"
       </div>
+    ` : ''}
 
-      <div style="padding: 20px 0;">
-        <h3 style="color: #0f172a; margin-top: 0;">Hello ${recipientName},</h3>
-        <p style="line-height: 1.6; color: #334155;">
-          <strong>${invitedBy}</strong> has invited you to join the trusted rotating savings circle: <strong>${circleName}</strong> as a <strong>${role}</strong>.
-        </p>
-
-        ${customMessage ? `
-          <div style="background-color: #f8fafc; padding: 14px 18px; border-left: 4px solid #0d9488; margin: 16px 0; border-radius: 4px; font-style: italic; color: #475569;">
-            "${customMessage}"
-          </div>
-        ` : ''}
-
-        <div style="background-color: #ecfdf5; border: 1px dashed #10b981; padding: 16px; border-radius: 8px; text-align: center; margin: 20px 0;">
-          <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: bold; color: #047857; uppercase;">Your Unique Invite Code</p>
-          <span style="font-family: monospace; font-size: 22px; font-weight: bold; letter-spacing: 3px; color: #065f46; background: #ffffff; padding: 6px 16px; border-radius: 6px; display: inline-block;">${inviteCode}</span>
-        </div>
-
-        <div style="text-align: center; margin: 28px 0;">
-          <a href="${inviteLink}" style="background-color: #059669; color: #ffffff; font-weight: bold; padding: 12px 28px; text-decoration: none; border-radius: 30px; display: inline-block; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);">
-            Accept Invitation & Join Circle
-          </a>
-        </div>
-
-        <p style="font-size: 12px; color: #64748b; text-align: center;">
-          Or copy and paste this link in your browser:<br/>
-          <a href="${inviteLink}" style="color: #0d9488;">${inviteLink}</a>
-        </p>
-      </div>
-
-      <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-      <div style="text-align: center; font-size: 11px; color: #94a3b8;">
-        <p style="margin: 0;">Pardner Circle UK — Non-custodial record management platform for trusted ROSCAs.</p>
-        <p style="margin: 4px 0 0 0;">Unity • Prosperity • Growth • Strength</p>
-      </div>
+    <div style="background-color: #ecfdf5; border: 1px dashed #10b981; padding: 18px; border-radius: 8px; text-align: center; margin: 24px 0;">
+      <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: bold; color: #047857; text-transform: uppercase; letter-spacing: 1px;">Your Single-Use Invite Code</p>
+      <span style="font-family: monospace; font-size: 24px; font-weight: 800; letter-spacing: 4px; color: #065f46; background: #ffffff; padding: 8px 20px; border-radius: 6px; display: inline-block; border: 1px solid #a7f3d0;">
+        ${inviteCode}
+      </span>
     </div>
+
+    <p style="font-size: 13px; color: #64748b; line-height: 1.5;">
+      Pardner Circle UK provides transparent digital record management, automated payment reminders, and mutual accountability for trusted ROSCA groups across the United Kingdom.
+    </p>
   `;
+
+  const htmlContent = wrapTransactionalEmail({
+    title: subject,
+    recipientName,
+    contentHtml,
+    actionButton: {
+      label: "Accept Invitation & Join Circle",
+      url: inviteLink,
+    },
+  });
 
   // 1. Attempt Cloud Function direct call
   try {
     const sendInviteEmail = httpsCallable<{
       to: string;
+      from: string;
+      replyTo: string;
       subject: string;
       html: string;
       circleId: string;
@@ -358,6 +404,8 @@ export async function sendCircleInviteEmail(
 
     const response = await sendInviteEmail({
       to: recipientEmail,
+      from: EMAIL_CONFIG.FORMATTED_FROM,
+      replyTo: EMAIL_CONFIG.REPLY_TO,
       subject,
       html: htmlContent,
       circleId,
@@ -371,20 +419,30 @@ export async function sendCircleInviteEmail(
       messageId: response.data?.messageId,
     };
   } catch (cloudFnErr) {
-    console.warn("Cloud Function sendInviteEmail failed/unreachable, falling back to Firestore triggers:", cloudFnErr);
+    console.warn("Cloud Function sendInviteEmail failed, falling back to Firestore triggers:", cloudFnErr);
   }
 
   // 2. Firestore mail collection trigger
   try {
     const mailDocRef = await addDoc(collection(db, "mail"), {
       to: [recipientEmail],
+      from: EMAIL_CONFIG.FORMATTED_FROM,
+      replyTo: EMAIL_CONFIG.REPLY_TO,
       message: {
+        from: EMAIL_CONFIG.FORMATTED_FROM,
+        replyTo: EMAIL_CONFIG.REPLY_TO,
+        headers: {
+          "From": EMAIL_CONFIG.FORMATTED_FROM,
+          "Reply-To": EMAIL_CONFIG.REPLY_TO,
+        },
         subject,
         html: htmlContent,
-        text: `You are invited to join ${circleName} by ${invitedBy}. Use code ${inviteCode} or visit ${inviteLink}`,
+        text: `From: ${EMAIL_CONFIG.FORMATTED_FROM}\nReply-To: ${EMAIL_CONFIG.REPLY_TO}\n\nHello ${recipientName},\n\nYou are invited to join ${circleName} by ${invitedBy}. Use code ${inviteCode} or visit ${inviteLink}`,
       },
       metadata: {
         type: "INVITATION",
+        sender: EMAIL_CONFIG.EMAIL_FROM,
+        replyTo: EMAIL_CONFIG.REPLY_TO,
         circleId,
         inviteCode,
         createdAt: serverTimestamp(),
@@ -398,6 +456,107 @@ export async function sendCircleInviteEmail(
     };
   } catch (err) {
     console.error("Failed to trigger invitation email via Firestore:", err);
+    return {
+      success: false,
+      method: "in_app_fallback",
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/**
+ * Sends an official payment receipt transactional email.
+ * Uses official sender: Pardner Circle UK <admin@pardnercircleuk.com>
+ */
+export async function sendReceiptEmailNotification(
+  payload: ReceiptEmailPayload
+): Promise<EmailNotificationResult> {
+  const {
+    recipientEmail,
+    recipientName = "Valued Member",
+    circleName,
+    amount,
+    paymentReference,
+    paidDate,
+    receiptNumber,
+  } = payload;
+
+  const subject = `Official Contribution Receipt: £${amount} for ${circleName} [#${receiptNumber}]`;
+  const contentHtml = `
+    <p>Thank you for your punctual contribution. Your payment has been verified by the circle organiser and recorded on the platform ledger.</p>
+
+    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 20px 0;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <tr>
+          <td style="padding: 6px 0; color: #64748b;">Receipt Number:</td>
+          <td style="padding: 6px 0; text-align: right; font-weight: bold; font-family: monospace; color: #0f172a;">${receiptNumber}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #64748b;">Circle:</td>
+          <td style="padding: 6px 0; text-align: right; font-weight: bold; color: #0f172a;">${circleName}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #64748b;">Contribution Amount:</td>
+          <td style="padding: 6px 0; text-align: right; font-weight: 800; color: #059669; font-size: 16px;">£${amount.toFixed(2)} GBP</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #64748b;">Payment Date:</td>
+          <td style="padding: 6px 0; text-align: right; font-weight: bold; color: #0f172a;">${paidDate}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #64748b;">Bank Reference:</td>
+          <td style="padding: 6px 0; text-align: right; font-family: monospace; color: #0f172a;">${paymentReference}</td>
+        </tr>
+      </table>
+    </div>
+
+    <p style="font-size: 12px; color: #64748b;">
+      A PDF copy of this receipt has also been archived to your personal Document Vault on Pardner Circle UK.
+    </p>
+  `;
+
+  const htmlContent = wrapTransactionalEmail({
+    title: subject,
+    recipientName,
+    contentHtml,
+    actionButton: {
+      label: "Download Receipt from Vault",
+      url: window.location.origin,
+    },
+  });
+
+  try {
+    const mailDocRef = await addDoc(collection(db, "mail"), {
+      to: [recipientEmail],
+      from: EMAIL_CONFIG.FORMATTED_FROM,
+      replyTo: EMAIL_CONFIG.REPLY_TO,
+      message: {
+        from: EMAIL_CONFIG.FORMATTED_FROM,
+        replyTo: EMAIL_CONFIG.REPLY_TO,
+        headers: {
+          "From": EMAIL_CONFIG.FORMATTED_FROM,
+          "Reply-To": EMAIL_CONFIG.REPLY_TO,
+        },
+        subject,
+        html: htmlContent,
+        text: `From: ${EMAIL_CONFIG.FORMATTED_FROM}\nReply-To: ${EMAIL_CONFIG.REPLY_TO}\n\nReceipt #${receiptNumber}\nContribution: £${amount} for ${circleName}\nReference: ${paymentReference}\nDate: ${paidDate}`,
+      },
+      metadata: {
+        type: "RECEIPT",
+        sender: EMAIL_CONFIG.EMAIL_FROM,
+        replyTo: EMAIL_CONFIG.REPLY_TO,
+        receiptNumber,
+        createdAt: serverTimestamp(),
+      },
+    });
+
+    return {
+      success: true,
+      method: "firestore_trigger",
+      messageId: mailDocRef.id,
+    };
+  } catch (err) {
+    console.error("Failed to trigger receipt email:", err);
     return {
       success: false,
       method: "in_app_fallback",

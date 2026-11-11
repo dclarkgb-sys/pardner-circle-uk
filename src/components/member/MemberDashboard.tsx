@@ -166,14 +166,14 @@ export const MemberDashboard: React.FC<Props> = ({
         user: userProfile || {
           userId: contribution.memberId,
           name: contribution.memberName || 'Circle Member',
-          email: 'member@pardnercircle.co.uk',
+          email: userProfile?.email || 'admin@pardnercircleuk.com',
           reliabilityScore: 98,
           joinDate: '2026-01-01',
           kycStatus: 'verified',
         },
       });
     } catch (err: any) {
-      alert(`Receipt Error: ${err.message}`);
+      console.error('Receipt Error:', err);
     } finally {
       setGeneratingReceiptId(null);
     }
@@ -475,7 +475,7 @@ export const MemberDashboard: React.FC<Props> = ({
               <div className="text-[11px] text-slate-600 space-y-1 pt-1 border-t border-slate-200/60">
                 <div className="flex items-center gap-1.5 text-slate-600">
                   <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="truncate">aisha@pardnercircle.co.uk</span>
+                  <span className="truncate">admin@pardnercircleuk.com</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-600">
                   <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />

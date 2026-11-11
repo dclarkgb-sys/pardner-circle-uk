@@ -4,20 +4,15 @@ import {
   Mail, 
   Lock, 
   ArrowRight, 
-  ShieldCheck, 
   AlertCircle, 
-  CheckCircle2, 
-  Users, 
-  Building,
-  Sparkles,
-  Eye,
-  EyeOff
+  Eye, 
+  EyeOff 
 } from 'lucide-react';
 import { Logo } from '../../components/common/Logo';
 import { useAuth } from '../../context/AuthContext';
 
 export const LoginPage: React.FC = () => {
-  const { login, signInWithGoogle, demoLoginAs, resetPassword } = useAuth();
+  const { login, loginWithEmail, signIn, signInWithGoogle, resetPassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -43,25 +38,33 @@ export const LoginPage: React.FC = () => {
     setIsLoading(true);
 
     try {
-      await login(email.trim(), password);
+      const loginFn = login || loginWithEmail || signIn;
+      if (typeof loginFn !== 'function') {
+        throw new Error('Authentication service is currently initializing. Please try again.');
+      }
+      await loginFn(email.trim(), password);
       navigate(from, { replace: true });
     } catch (err: any) {
       console.error('Login error:', err);
-      setError(err.message || 'Invalid email or password. Please try again.');
+      let msg = err.message || 'Invalid email or password. Please try again.';
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+        msg = 'Incorrect email or password. Please check your credentials or register for an account.';
+      }
+      setError(msg);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleDemoLogin = async (role: 'member' | 'admin' | 'superadmin') => {
+  const handleGoogleSignIn = async () => {
     setError(null);
     setIsLoading(true);
     try {
-      await demoLoginAs(role);
-      navigate('/app', { replace: true });
+      await signInWithGoogle();
+      navigate(from, { replace: true });
     } catch (err: any) {
-      console.error('Demo login error:', err);
-      setError('Could not complete demo login.');
+      console.error('Google Sign-In error:', err);
+      setError(err.message || 'Google sign-in was interrupted. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -121,7 +124,7 @@ export const LoginPage: React.FC = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="marcus.campbell@example.co.uk"
+                  placeholder="your.email@example.co.uk"
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
                 />
               </div>
@@ -176,40 +179,38 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          {/* Quick Demo Access Bar */}
-          <div className="pt-2 border-t border-slate-800/80 space-y-2.5">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block text-center">
-              Instant 1-Click Demo Accounts
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('member')}
-                className="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-emerald-700/50 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white transition flex flex-col items-center gap-1 cursor-pointer"
-              >
-                <Users className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Member</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('admin')}
-                className="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-700/50 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white transition flex flex-col items-center gap-1 cursor-pointer"
-              >
-                <Building className="w-3.5 h-3.5 text-amber-400" />
-                <span>Organiser</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('superadmin')}
-                className="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-purple-700/50 rounded-xl text-[11px] font-bold text-slate-300 hover:text-white transition flex flex-col items-center gap-1 cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
-                <span>Platform Admin</span>
-              </button>
-            </div>
+          <div className="relative flex py-1 items-center">
+            <div className="flex-grow border-t border-slate-800" />
+            <span className="shrink mx-4 text-[11px] text-slate-500 uppercase tracking-wider font-semibold">or</span>
+            <div className="flex-grow border-t border-slate-800" />
           </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={isLoading}
+            className="w-full py-2.5 px-4 bg-slate-950 hover:bg-slate-850 border border-slate-800 text-slate-200 text-xs font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.14z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+              />
+            </svg>
+            <span>Continue with Google</span>
+          </button>
 
           <div className="text-center pt-2">
             <p className="text-xs text-slate-400">

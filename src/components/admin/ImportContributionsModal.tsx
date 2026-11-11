@@ -279,7 +279,7 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
   const handleDownloadSampleTemplate = () => {
     const csvHeader = 'Contribution ID,Circle ID,Member Name,Member ID,Amount (£),Due Date,Paid Date,Status,Payment Reference,Notes\n';
     const sampleRows = [
-      `cnt_imp_101,${circleId},Marcus Campbell,mem_marcus_01,200,2026-07-01,2026-06-28,verified,STRIPE-CH-883921,Verified via Stripe Auto-Debit`,
+      `cnt_imp_101,${circleId},Trevor Bailey,mem_trevor_01,200,2026-07-01,2026-06-28,verified,STRIPE-CH-883921,Verified via Stripe Auto-Debit`,
       `cnt_imp_102,${circleId},Amara Okafor,mem_amara_02,200,2026-07-01,2026-07-01,paid,BANK-TXN-99120,Paid via Standing Order`,
       `cnt_imp_103,${circleId},Kofi Mensah,mem_kofi_03,200,2026-07-01,2026-07-03,late,BANK-TXN-44210,Paid 2 days late via Faster Payments`,
       `cnt_imp_104,${circleId},Siobhan Davies,mem_siobhan_04,200,2026-08-01,,pending,,Upcoming contribution round`

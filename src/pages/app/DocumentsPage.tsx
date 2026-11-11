@@ -112,7 +112,7 @@ export const DocumentsPage: React.FC = () => {
     setSelectedReceipt({
       receiptId: doc.docCode,
       circleName: doc.circleName,
-      memberName: userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName || ''}` : 'Marcus Campbell',
+      memberName: userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() : (userProfile?.displayName || 'Member'),
       amount: 2000,
       date: doc.generatedDate,
       reference: doc.docCode,

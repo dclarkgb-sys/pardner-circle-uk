@@ -573,6 +573,21 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
               </div>
             </div>
 
+            <div className="p-4 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="font-bold text-emerald-950 text-xs uppercase tracking-wider">Official Email Sender Identity</h4>
+                <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full">Single Authoritative Sender</span>
+              </div>
+              <p className="text-[11px] text-emerald-800 leading-relaxed">
+                All transactional email notifications, member invitations, receipts, and announcements are signed with this verified identity:
+              </p>
+              <div className="bg-white p-3 rounded-xl border border-emerald-100 font-mono text-[11px] space-y-1 text-slate-800">
+                <div><strong className="text-slate-500 font-sans">From:</strong> Pardner Circle UK &lt;admin@pardnercircleuk.com&gt;</div>
+                <div><strong className="text-slate-500 font-sans">Reply-To:</strong> admin@pardnercircleuk.com</div>
+                <div><strong className="text-slate-500 font-sans">Support:</strong> admin@pardnercircleuk.com</div>
+              </div>
+            </div>
+
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Global Non-Banking Legal Disclaimer Notice</label>
               <textarea

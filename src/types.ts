@@ -125,6 +125,7 @@ export interface Circle {
   waitingListCount?: number;
   nextCircleName?: string;
   rulesAccepted?: boolean;
+  circleNotes?: string; // Custom rules, community guidelines, or organizer notes
   
   // Health & Progress Score Engine
   circleHealthScore?: number; // 0-100
@@ -311,3 +312,153 @@ export interface PlatformStabilitySnapshot {
   notes?: string;
   createdAt?: string;
 }
+
+// ==========================================
+// PARDNERCIRCLE UK 2.0 BLUEPRINT EXTENSIONS
+// ==========================================
+
+// 1. PardnerCircle Save (6-Month Individual Savings Plan)
+export interface SavingsAccount {
+  accountId: string;
+  userId: string;
+  planName: string;
+  weeklyAmount: number;
+  targetAmount: number;
+  totalContributed: number;
+  totalWithdrawn: number;
+  availableBalance: number;
+  startDate: string;
+  maturityDate: string;
+  weeksCompleted: number;
+  totalWeeks: number; // default 26
+  status: 'active' | 'matured' | 'closed' | 'paused';
+  frequency: 'weekly' | 'monthly';
+  agreementSigned: boolean;
+  agreementSignedAt?: string;
+  autoSaveEnabled?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SavingsContribution {
+  contributionId: string;
+  accountId: string;
+  userId: string;
+  amount: number;
+  dueDate: string;
+  paidDate?: string;
+  status: 'cleared' | 'pending' | 'failed';
+  paymentReference: string;
+  notes?: string;
+  createdAt: string;
+}
+
+// 2. PardnerCircle Flex (Early Access to Cleared Personal Savings)
+export interface SavingsWithdrawal {
+  withdrawalId: string;
+  accountId: string;
+  userId: string;
+  requestedAmount: number;
+  clearedBalanceSnapshot: number;
+  remainingBalance: number;
+  feeAmount: number; // £0 or nominal fee disclosed
+  reason?: string;
+  destinationBankMasked?: string;
+  status: 'pending' | 'processing' | 'confirmed' | 'rejected';
+  requestedAt: string;
+  confirmedAt?: string;
+  providerReference?: string;
+  disclaimerAcknowledged: boolean;
+}
+
+export interface SavingsApplication {
+  applicationId: string;
+  userId: string;
+  applicantName: string;
+  applicantEmail: string;
+  selectedWeeklyPlan: number; // £10, £20, £30, £50, £100
+  sixMonthTarget: number;
+  monthlyAffordabilityPledged: number;
+  affordabilityScore: number; // 0-100
+  kycVerified: boolean;
+  traditionalPardnerHistory: {
+    circlesCompleted: number;
+    activeMemberships: number;
+    onTimeRate: number;
+    arrearsCount: number;
+  };
+  fraudChecksPassed: boolean;
+  status: 'approved' | 'pending_review' | 'rejected';
+  decisionReason?: string;
+  submittedAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+}
+
+export interface SavingsPayout {
+  payoutId: string;
+  accountId: string;
+  userId: string;
+  maturityDate: string;
+  finalAmount: number;
+  status: 'scheduled' | 'processing' | 'paid';
+  payoutMethod: 'bank_transfer';
+  completedDate?: string;
+}
+
+// 3. Traditional System Enhancements (Arrears, Obligations & Signed Agreements)
+export interface CircleObligation {
+  obligationId: string;
+  circleId: string;
+  circleName: string;
+  memberId: string;
+  memberName: string;
+  totalPledged: number;
+  totalPaid: number;
+  arrearsAmount: number;
+  missedPaymentsCount: number;
+  payoutReceived: boolean;
+  payoutAmountReceived?: number;
+  payoutDateReceived?: string;
+  postPayoutObligationRemaining: number;
+  agreementSigned: boolean;
+  agreementSignedAt?: string;
+  status: 'good_standing' | 'in_arrears' | 'disputed' | 'completed';
+  disputeNotes?: string;
+  repaymentPlanActive?: boolean;
+}
+
+export interface SignedAgreement {
+  agreementId: string;
+  type: 'traditional_circle' | 'pardner_save_six_month';
+  referenceId: string; // circleId or accountId
+  title: string;
+  userId: string;
+  userName: string;
+  signedDate: string;
+  termsVersion: string;
+  ipAddressMasked?: string;
+  documentHash: string;
+}
+
+export interface ComplaintDispute {
+  complaintId: string;
+  circleId?: string;
+  circleName?: string;
+  userId: string;
+  userName: string;
+  type: 'arrears' | 'payout_delay' | 'conduct' | 'discrepancy' | 'general';
+  subject: string;
+  details: string;
+  status: 'open' | 'under_review' | 'repayment_plan_agreed' | 'resolved';
+  repaymentArrangement?: {
+    monthlyRepayment: number;
+    startDate: string;
+    targetEndDate: string;
+    totalAmountOwed: number;
+  };
+  createdAt: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
+}
+

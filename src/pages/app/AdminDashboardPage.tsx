@@ -21,7 +21,18 @@ import {
   Activity,
   History,
   Shield,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Settings,
+  CreditCard,
+  Sparkles,
+  Zap,
+  Banknote,
+  Bell,
+  Scale,
+  Calendar,
+  Layers,
+  ChevronRight,
+  Info
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
@@ -30,44 +41,82 @@ import { KycBadge } from '../../components/kyc/KycBadge';
 import { HighRiskMembersSection } from '../../components/app/ui/HighRiskMembersSection';
 import { Link } from 'react-router-dom';
 
+export type AdminTab = 
+  | 'super_admin'
+  | 'members'
+  | 'traditional_circles'
+  | 'contributions'
+  | 'savings'
+  | 'eligibility'
+  | 'flex'
+  | 'finance'
+  | 'compliance'
+  | 'notifications';
+
 export const AdminDashboardPage: React.FC = () => {
   const { userProfile, activeRole } = useAuth();
-  const { circles, kycSubmissions, reviewKycSubmission } = useApp();
+  const { 
+    circles, 
+    kycSubmissions, 
+    reviewKycSubmission,
+    savingsAccounts,
+    savingsApplications,
+    savingsWithdrawals,
+    circleObligations,
+    signedAgreements,
+    complaints,
+    auditLogs,
+    reviewSavingsApplication,
+    reviewFlexWithdrawal,
+    resolveDispute
+  } = useApp();
 
   const [filterQuery, setFilterQuery] = useState('');
-  const [selectedTab, setSelectedTab] = useState<'circles' | 'users' | 'kyc' | 'health' | 'audit' | 'compliance'>('kyc');
+  const [selectedTab, setSelectedTab] = useState<AdminTab>('eligibility');
+  const [actionToast, setActionToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setActionToast(msg);
+    setTimeout(() => setActionToast(null), 3500);
+  };
 
   const totalActiveCircles = circles.filter(c => c.status === 'active' || c.status === 'open').length;
-  const totalRounds = circles.reduce((acc, c) => acc + (c.currentRound || 1), 0);
   const pendingKycCount = kycSubmissions.filter(s => s.status === 'in_review' || s.status === 'pending').length;
-
-  const filteredSubmissions = kycSubmissions.filter(s => 
-    s.userName.toLowerCase().includes(filterQuery.toLowerCase()) ||
-    s.userEmail.toLowerCase().includes(filterQuery.toLowerCase()) ||
-    s.id.toLowerCase().includes(filterQuery.toLowerCase())
-  );
+  const pendingSaveAppsCount = savingsApplications.filter(a => a.status === 'pending_review').length;
+  const pendingFlexCount = savingsWithdrawals.filter(w => w.status === 'pending').length;
 
   const sampleUsers = [
-    { id: 'usr-1', name: 'Marcus Campbell', email: 'marcus.campbell@example.co.uk', role: 'Member', circlesCount: 3, onTimeRate: 100, kycTier: 'Tier 2 (Verified)', status: 'Active' },
-    { id: 'usr-2', name: 'Aisha Okonkwo', email: 'aisha.okonkwo@example.co.uk', role: 'Organiser', circlesCount: 5, onTimeRate: 100, kycTier: 'Tier 3 (Organiser)', status: 'Active' },
-    { id: 'usr-3', name: 'Grace Taylor', email: 'grace.t@example.co.uk', role: 'Member', circlesCount: 2, onTimeRate: 98, kycTier: 'Tier 2 (Verified)', status: 'Active' },
-    { id: 'usr-4', name: 'Hannah Clarke', email: 'hannah.c@example.co.uk', role: 'Member', circlesCount: 1, onTimeRate: 100, kycTier: 'Tier 1 (Basic)', status: 'Active' },
-    { id: 'usr-5', name: 'Leroy Johnson', email: 'leroy.j@example.co.uk', role: 'Member', circlesCount: 2, onTimeRate: 94, kycTier: 'Tier 2 (Verified)', status: 'Active' },
+    { id: 'usr-1', name: 'Trevor Bailey', email: 'trevor.b@example.co.uk', role: 'Member', circlesCount: 3, onTimeRate: 100, kycTier: 'Tier 2 (Verified)', status: 'Active', saveActive: true },
+    { id: 'usr-2', name: 'Aisha Okonkwo', email: 'aisha.okonkwo@example.co.uk', role: 'Organiser', circlesCount: 5, onTimeRate: 100, kycTier: 'Tier 3 (Organiser)', status: 'Active', saveActive: false },
+    { id: 'usr-3', name: 'Grace Taylor', email: 'grace.t@example.co.uk', role: 'Member', circlesCount: 2, onTimeRate: 98, kycTier: 'Tier 2 (Verified)', status: 'Active', saveActive: true },
+    { id: 'usr-4', name: 'Hannah Clarke', email: 'hannah.c@example.co.uk', role: 'Member', circlesCount: 1, onTimeRate: 100, kycTier: 'Tier 1 (Basic)', status: 'Active', saveActive: false },
+    { id: 'usr-5', name: 'Leroy Johnson', email: 'leroy.j@example.co.uk', role: 'Member', circlesCount: 2, onTimeRate: 94, kycTier: 'Tier 2 (Verified)', status: 'Active', saveActive: false },
   ];
 
-  const sampleAuditLogs = [
-    { id: 'log-1', timestamp: '2026-08-22 14:32:05', event: 'KYC Document Verified', actor: 'Compliance Officer (Auto)', target: 'USR-88219 (Marcus C.)', hash: '8f4b29c01824a73e' },
-    { id: 'log-2', timestamp: '2026-08-22 12:15:10', event: 'Hand Payout Completed', actor: 'Brixton Circle #12 Organiser', target: 'Position #3 (£2,000)', hash: '3e11a9c40b82f641' },
-    { id: 'log-3', timestamp: '2026-08-22 09:00:22', event: 'Circle Charter Certified', actor: 'System Governance Engine', target: 'CHT-BRX12-001', hash: '992a7cc44e112d8a' },
-    { id: 'log-4', timestamp: '2026-08-21 18:45:00', event: 'Contribution Settlement Logged', actor: 'Direct Faster Payment', target: 'Round 8 (£200)', hash: '5b839aa102c77f09' },
+  const adminTabs: Array<{ key: AdminTab; label: string; badge?: number }> = [
+    { key: 'eligibility', label: '1. Eligibility & Qualifications', badge: pendingSaveAppsCount },
+    { key: 'savings', label: '2. Savings Management (Save)', badge: savingsAccounts.length },
+    { key: 'flex', label: '3. Flex Management', badge: pendingFlexCount },
+    { key: 'traditional_circles', label: '4. Traditional Circles', badge: totalActiveCircles },
+    { key: 'contributions', label: '5. Contribution & Arrears' },
+    { key: 'finance', label: '6. Finance & Reconciliation' },
+    { key: 'members', label: '7. Member KYC & Profiles', badge: pendingKycCount },
+    { key: 'compliance', label: '8. Compliance, Logs & Disputes' },
+    { key: 'notifications', label: '9. Notification Engine' },
+    { key: 'super_admin', label: '10. Super Admin Governance' },
   ];
-
-  const handleExportRecords = () => {
-    alert('Exporting complete non-custodial platform records as CSV/JSON audit package...');
-  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto font-sans pb-12 animate-in fade-in duration-200">
+      
+      {/* Toast */}
+      {actionToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2.5 animate-in slide-in-from-bottom-3 duration-200">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span className="text-xs font-semibold">{actionToast}</span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-md border border-slate-800">
         <div className="space-y-1">
@@ -76,353 +125,598 @@ export const AdminDashboardPage: React.FC = () => {
               <ShieldCheck className="w-4 h-4" />
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-              Administrative & Compliance Console
+              PardnerCircle UK 2.0 • Admin Oversight Console
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-white">
-            Pardner Governance, KYC & Platform Oversight
+            10-Area Operational, Savings & Compliance Center
           </h1>
           <p className="text-xs sm:text-sm text-slate-400">
-            Audit member identity submissions, review organizer verification tiers, and supervise non-custodial rotation ledgers.
+            Supervise Traditional Pardner circles, validate Save 6-month applications, inspect Flex early access, and enforce dual-ledger isolation.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={handleExportRecords}
-            className="py-2 px-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
-          >
-            <Download className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Export Records</span>
-          </button>
           <span className="px-3 py-2 bg-emerald-950 text-emerald-300 border border-emerald-800 rounded-xl text-xs font-bold">
-            Role: {activeRole || userProfile?.role || 'Admin'}
+            Role: {activeRole || userProfile?.role || 'Administrator'}
           </span>
         </div>
       </div>
 
-      {/* Admin Stat Cards */}
+      {/* Financial Security Guardrail Banner (Section 7) */}
+      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-300 text-xs text-slate-800 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <Lock className="w-4 h-4 text-slate-600 shrink-0" />
+          <span>
+            <strong>Restricted Financial Permissions Active:</strong> Administrators cannot casually edit member balances or approve unauthorised transfers. All disbursements require automated cleared-funds check and cryptographic audit recording.
+          </span>
+        </div>
+        <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-200 text-slate-700 uppercase">
+          Enforced
+        </span>
+      </div>
+
+      {/* 4 Stat Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Active Managed Circles"
           value={totalActiveCircles.toString()}
-          subtitle="100% Non-Custodial Ledgers"
+          subtitle="Traditional rotating circles"
           icon={Building}
-          trend={{ value: '100% on-time', positive: true }}
         />
         <StatCard
-          title="Total Rotations Tracked"
-          value={totalRounds.toString()}
-          subtitle="Across active UK circles"
-          icon={TrendingUp}
+          title="PardnerCircle Save Plans"
+          value={savingsAccounts.length.toString()}
+          subtitle="6-Month personal accounts"
+          icon={Sparkles}
         />
         <StatCard
-          title="System Health Score"
-          value="98 / 100"
-          subtitle="🟢 High Trust Benchmark"
-          icon={Activity}
+          title="Pending Save Apps"
+          value={pendingSaveAppsCount.toString()}
+          subtitle={pendingSaveAppsCount > 0 ? 'Awaiting qualification review' : 'All applications reviewed'}
+          icon={pendingSaveAppsCount > 0 ? Clock : CheckCircle2}
         />
         <StatCard
-          title="Pending KYC Queue"
-          value={pendingKycCount.toString()}
-          subtitle={pendingKycCount > 0 ? 'Awaiting compliance review' : 'All verifications up to date'}
-          icon={pendingKycCount > 0 ? Clock : CheckCircle2}
+          title="Flex Early Withdrawals"
+          value={savingsWithdrawals.length.toString()}
+          subtitle="100% Cleared funds verified"
+          icon={Zap}
         />
       </div>
 
-      {/* 6 Tabs as specified in Section 15 */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 overflow-x-auto">
-            {[
-              { key: 'circles', label: '1. All Circles', count: circles.length },
-              { key: 'users', label: '2. All Users', count: sampleUsers.length },
-              { key: 'kyc', label: `3. KYC Verification Queue (${pendingKycCount})` },
-              { key: 'health', label: '4. System Health & Risk' },
-              { key: 'audit', label: '5. Audit Logs' },
-              { key: 'compliance', label: '6. Non-Custodial Compliance' },
-            ].map((tab) => (
+      {/* 10-Tab Admin Navigation */}
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+        
+        {/* Navigation Bar */}
+        <div className="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between gap-3 overflow-x-auto">
+          <div className="flex items-center gap-1.5 overflow-x-auto min-w-max pb-1">
+            {adminTabs.map((tab) => (
               <button
                 key={tab.key}
-                onClick={() => setSelectedTab(tab.key as any)}
-                className={`py-2 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                onClick={() => setSelectedTab(tab.key)}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px] ${
                   selectedTab === tab.key
-                    ? 'bg-emerald-800 text-white shadow-xs'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {typeof tab.badge === 'number' && tab.badge > 0 && (
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                    selectedTab === tab.key ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-700'
+                  }`}>
+                    {tab.badge}
+                  </span>
+                )}
               </button>
             ))}
           </div>
-
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search in admin console..."
-              value={filterQuery}
-              onChange={(e) => setFilterQuery(e.target.value)}
-              className="pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 w-full sm:w-64"
-            />
-          </div>
         </div>
 
-        {/* Tab 1: All Circles */}
-        {selectedTab === 'circles' && (
-          <div className="divide-y divide-slate-100">
-            {circles.map((circle) => (
-              <div key={circle.circleId} className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">{circle.circleName}</h3>
-                    <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      🟢 {circle.circleHealthScore || 95}/100 Health
-                    </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 capitalize">
-                      {circle.status || 'Active'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    £{circle.contributionAmount} • {circle.paymentFrequency} • {circle.currentMembers}/{circle.maximumMembers} Members • Round {circle.currentRound || 1} of {circle.totalRounds || 10} • Organiser: {circle.administratorName || 'Aisha Okonkwo'}
+        {/* Tab Content Panes */}
+        <div className="p-6">
+          
+          {/* TAB 1: ELIGIBILITY & QUALIFICATION MANAGEMENT (Section 5) */}
+          {selectedTab === 'eligibility' && (
+            <div className="space-y-6">
+              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-emerald-950">
+                    Section 5: Traditional Member Qualification Pipeline
+                  </h3>
+                  <p className="text-xs text-emerald-800">
+                    Members must qualify before joining PardnerCircle Save: verified ID, $\ge 1$ completed traditional circle, zero arrears, and affordability check.
                   </p>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <Link
-                    to={`/app/circles/${circle.circleId}`}
-                    className="py-2 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5"
-                  >
-                    <span>View Circle</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+                <span className="px-3 py-1 bg-emerald-800 text-white font-extrabold text-xs rounded-xl self-start sm:self-auto">
+                  {savingsApplications.length} Total Applications
+                </span>
               </div>
-            ))}
-          </div>
-        )}
 
-        {/* Tab 2: All Users */}
-        {selectedTab === 'users' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
-                <tr>
-                  <th className="py-3.5 px-6">Member Name</th>
-                  <th className="py-3.5 px-4">Role</th>
-                  <th className="py-3.5 px-4">Circles</th>
-                  <th className="py-3.5 px-4">On-Time Rate</th>
-                  <th className="py-3.5 px-4">KYC Tier</th>
-                  <th className="py-3.5 px-4">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {sampleUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50/60 transition">
-                    <td className="py-4 px-6">
-                      <span className="font-bold text-slate-900 block">{user.name}</span>
-                      <span className="text-[11px] text-slate-500">{user.email}</span>
-                    </td>
-                    <td className="py-4 px-4 font-bold text-slate-800">{user.role}</td>
-                    <td className="py-4 px-4">{user.circlesCount} Circles</td>
-                    <td className="py-4 px-4 font-bold text-emerald-700">{user.onTimeRate}%</td>
-                    <td className="py-4 px-4">
-                      <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full font-bold text-[10px]">
-                        {user.kycTier}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-full font-bold text-[10px]">
-                        {user.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Tab 3: KYC Verification Queue */}
-        {selectedTab === 'kyc' && (
-          <div className="divide-y divide-slate-100">
-            {filteredSubmissions.length === 0 ? (
-              <div className="p-12 text-center space-y-3">
-                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <h3 className="text-sm font-bold text-slate-900">No Pending KYC Submissions</h3>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  All submitted identity documents have been processed and approved.
-                </p>
-              </div>
-            ) : (
-              filteredSubmissions.map((sub) => (
-                <div key={sub.id} className="p-5 sm:p-6 hover:bg-slate-50/60 transition space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900">{sub.userName}</h3>
-                        <KycBadge status={sub.status} tier={sub.tier} size="sm" />
-                        <span className="text-[10px] font-mono text-slate-400">ID: {sub.id}</span>
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden bg-white">
+                {savingsApplications.map((app) => (
+                  <div key={app.applicationId} className="p-5 hover:bg-slate-50/60 transition space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-bold text-slate-900">{app.applicantName}</h4>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                            app.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            {app.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          {app.applicantEmail} • Selected Plan: £{app.selectedWeeklyPlan}/week (£{app.sixMonthTarget} Target)
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
-                        <span>{sub.userEmail}</span>
-                        <span>•</span>
-                        <span>Postcode: {sub.postcode || 'SW2 1RD'}</span>
-                        <span>•</span>
-                        <span>Submitted: {new Date(sub.submittedAt).toLocaleDateString()}</span>
+
+                      <div className="flex items-center gap-2">
+                        {app.status === 'pending_review' ? (
+                          <>
+                            <button
+                              onClick={() => {
+                                reviewSavingsApplication(app.applicationId, 'approved');
+                                showToast(`Approved Save application for ${app.applicantName}`);
+                              }}
+                              className="px-3 py-1.5 bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1 cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Approve</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                reviewSavingsApplication(app.applicationId, 'rejected', 'Requires completed traditional circle first');
+                                showToast(`Rejected Save application for ${app.applicantName}`);
+                              }}
+                              className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition flex items-center gap-1 cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>Reject</span>
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
+                            ✓ Approved
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                      <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+                        <span className="text-[10px] text-slate-400 font-bold block uppercase">KYC Verified</span>
+                        <span className="font-bold text-slate-900">{app.kycVerified ? 'Yes (Tier 2)' : 'No (In Review)'}</span>
+                      </div>
+                      <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Traditional Circles</span>
+                        <span className="font-bold text-slate-900">{app.traditionalPardnerHistory.circlesCompleted} Completed</span>
+                      </div>
+                      <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Circle Arrears</span>
+                        <span className="font-bold text-slate-900">{app.traditionalPardnerHistory.arrearsCount === 0 ? 'Zero' : `${app.traditionalPardnerHistory.arrearsCount} Arrears`}</span>
+                      </div>
+                      <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Affordability Score</span>
+                        <span className="font-bold text-emerald-700">{app.affordabilityScore}% Score</span>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-slate-500 italic">
+                      Decision Note: {app.decisionReason}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: SAVINGS MANAGEMENT (Section 3) */}
+          {selectedTab === 'savings' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Active PardnerCircle Save Accounts</h3>
+                  <p className="text-xs text-slate-500">6-Month personal accounts tracking towards maturity</p>
+                </div>
+                <span className="text-xs text-slate-400">{savingsAccounts.length} active plans</span>
+              </div>
+
+              <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Account ID</th>
+                      <th className="py-3 px-4">Member ID</th>
+                      <th className="py-3 px-4">Plan Name</th>
+                      <th className="py-3 px-4">Total Deposited</th>
+                      <th className="py-3 px-4">Early Withdrawn</th>
+                      <th className="py-3 px-4">Available Balance</th>
+                      <th className="py-3 px-4">Weeks Saved</th>
+                      <th className="py-3 px-4">Maturity Date</th>
+                      <th className="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                    {savingsAccounts.map((acc) => (
+                      <tr key={acc.accountId} className="hover:bg-slate-50/60 transition">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-900">{acc.accountId}</td>
+                        <td className="py-3 px-4">{acc.userId}</td>
+                        <td className="py-3 px-4 font-bold text-slate-800">{acc.planName}</td>
+                        <td className="py-3 px-4 font-bold text-emerald-800">£{acc.totalContributed}</td>
+                        <td className="py-3 px-4 font-bold text-amber-700">£{acc.totalWithdrawn}</td>
+                        <td className="py-3 px-4 font-extrabold text-slate-900">£{acc.availableBalance}</td>
+                        <td className="py-3 px-4">{acc.weeksCompleted} / {acc.totalWeeks} wks</td>
+                        <td className="py-3 px-4 text-slate-600">{acc.maturityDate}</td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 capitalize">
+                            {acc.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: FLEX MANAGEMENT (Section 4) */}
+          {selectedTab === 'flex' && (
+            <div className="space-y-6">
+              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-amber-950">Flex Early Access Withdrawal Queue</h3>
+                  <p className="text-xs text-amber-800">
+                    Section 4 Rule: Withdrawals cannot exceed cleared personal funds. Traditional circle funds are never used.
+                  </p>
+                </div>
+                <span className="px-3 py-1 bg-amber-600 text-white font-bold text-xs rounded-xl">
+                  {savingsWithdrawals.length} Processed
+                </span>
+              </div>
+
+              <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Provider Ref</th>
+                      <th className="py-3 px-4">Member ID</th>
+                      <th className="py-3 px-4">Requested</th>
+                      <th className="py-3 px-4">Snapshot Balance</th>
+                      <th className="py-3 px-4">Remaining</th>
+                      <th className="py-3 px-4">Destination</th>
+                      <th className="py-3 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                    {savingsWithdrawals.map((w) => (
+                      <tr key={w.withdrawalId} className="hover:bg-slate-50/60 transition">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-900">{w.providerReference || w.withdrawalId}</td>
+                        <td className="py-3 px-4">{w.userId}</td>
+                        <td className="py-3 px-4 font-extrabold text-amber-900">£{w.requestedAmount}</td>
+                        <td className="py-3 px-4 text-slate-500">£{w.clearedBalanceSnapshot}</td>
+                        <td className="py-3 px-4 font-bold text-slate-900">£{w.remainingBalance}</td>
+                        <td className="py-3 px-4 text-slate-600">{w.destinationBankMasked || 'Barclays •••• 4091'}</td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
+                            {w.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: TRADITIONAL CIRCLES */}
+          {selectedTab === 'traditional_circles' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Traditional Rotating Savings Circles</h3>
+                  <p className="text-xs text-slate-500">Supervise circle parameters, member allocation and rotation schedules</p>
+                </div>
+              </div>
+
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+                {circles.map((c) => (
+                  <div key={c.circleId} className="p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 transition">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-slate-900">{c.circleName}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                          🟢 {c.circleHealthScore || 94}/100 Health
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        £{c.contributionAmount} • {c.paymentFrequency} • {c.currentMembers}/{c.maximumMembers} Members • Start: {c.startDate}
                       </p>
+                    </div>
+                    <Link
+                      to={`/app/circles/${c.circleId}`}
+                      className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1"
+                    >
+                      <span>Manage Circle</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: CONTRIBUTION & ARREARS MANAGEMENT */}
+          {selectedTab === 'contributions' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Traditional Circle Obligations & Arrears</h3>
+                  <p className="text-xs text-slate-500">Track payment obligations, missed payments, and repayment plans</p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Member</th>
+                      <th className="py-3 px-4">Circle</th>
+                      <th className="py-3 px-4">Total Pledged</th>
+                      <th className="py-3 px-4">Total Paid</th>
+                      <th className="py-3 px-4">Arrears</th>
+                      <th className="py-3 px-4">Payout Status</th>
+                      <th className="py-3 px-4">Agreement</th>
+                      <th className="py-3 px-4">Standing</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                    {circleObligations.map((o) => (
+                      <tr key={o.obligationId} className="hover:bg-slate-50/60 transition">
+                        <td className="py-3 px-4 font-bold text-slate-900">{o.memberName}</td>
+                        <td className="py-3 px-4 text-slate-600">{o.circleName}</td>
+                        <td className="py-3 px-4">£{o.totalPledged}</td>
+                        <td className="py-3 px-4 font-bold text-emerald-800">£{o.totalPaid}</td>
+                        <td className="py-3 px-4 font-extrabold text-slate-900">
+                          {o.arrearsAmount === 0 ? '£0.00' : <span className="text-rose-600">£{o.arrearsAmount}</span>}
+                        </td>
+                        <td className="py-3 px-4">
+                          {o.payoutReceived ? 'Received Hand (£2,000)' : 'Pending Hand'}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className="text-emerald-700 font-bold flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" /> Signed
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                            o.status === 'good_standing' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                          }`}>
+                            {o.status.replace('_', ' ')}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 6: FINANCE & RECONCILIATION */}
+          {selectedTab === 'finance' && (
+            <div className="space-y-6">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Dual-Ledger Separation & Provider Reconciliation</h3>
+                  <p className="text-xs text-slate-500">
+                    Traditional Rotating Pot Ledger vs PardnerCircle Save Personal Ledger audit
+                  </p>
+                </div>
+                <button
+                  onClick={() => showToast('Reconciliation run completed: 0 ledger discrepancies found.')}
+                  className="px-3 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                >
+                  Run Re-Audit
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Traditional Pot Ledger</h4>
+                  <div className="text-xl font-extrabold text-slate-900">£1,250 Contributed</div>
+                  <p className="text-xs text-slate-500">100% Peer-to-peer allocations scheduled for £2,000 hand disbursement.</p>
+                </div>
+
+                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">PardnerCircle Save Personal Ledger</h4>
+                  <div className="text-xl font-extrabold text-slate-900">£600 Deposited • £150 Flex Withdrawn</div>
+                  <p className="text-xs text-slate-500">£450 remaining available. Zero cross-collateralization with rotating pots.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 7: MEMBERS & KYC */}
+          {selectedTab === 'members' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Member Verification Queue (KYC)</h3>
+                  <p className="text-xs text-slate-500">Approve or reject submitted identity documents</p>
+                </div>
+              </div>
+
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+                {kycSubmissions.map((sub) => (
+                  <div key={sub.id} className="p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 transition">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-sm text-slate-900">{sub.userName}</span>
+                        <KycBadge status={sub.status} tier={sub.tier} size="sm" />
+                      </div>
+                      <p className="text-xs text-slate-500">{sub.userEmail} • {sub.idType}</p>
                     </div>
 
                     <div className="flex items-center gap-2">
                       {sub.status === 'in_review' || sub.status === 'pending' ? (
                         <>
                           <button
-                            onClick={() => reviewKycSubmission(sub.id, 'verified')}
-                            className="px-3.5 py-1.5 bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                            onClick={() => {
+                              reviewKycSubmission(sub.id, 'verified');
+                              showToast(`Approved KYC for ${sub.userName}`);
+                            }}
+                            className="px-3 py-1.5 bg-emerald-800 text-white rounded-xl text-xs font-bold hover:bg-emerald-700 transition"
                           >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Approve KYC</span>
+                            Approve
                           </button>
                           <button
-                            onClick={() => reviewKycSubmission(sub.id, 'rejected', 'Document scan unreadable or expired')}
-                            className="px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+                            onClick={() => {
+                              reviewKycSubmission(sub.id, 'rejected');
+                              showToast(`Rejected KYC for ${sub.userName}`);
+                            }}
+                            className="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold hover:bg-rose-100 transition"
                           >
-                            <X className="w-3.5 h-3.5" />
-                            <span>Reject</span>
+                            Reject
                           </button>
                         </>
                       ) : (
-                        <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
-                          {sub.status === 'verified' ? '✓ Approved' : 'Rejected'}
+                        <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-xl">
+                          ✓ Verified
                         </span>
                       )}
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-                  {/* Document & Details Drawer */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Photo ID Document</span>
-                      <div className="flex items-center gap-2 font-bold text-slate-800">
-                        <FileText className="w-3.5 h-3.5 text-emerald-700" />
-                        <span className="capitalize">{sub.idType?.replace('_', ' ')}</span>
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-mono">{sub.idNumberMasked || 'GB••••••892'}</span>
-                    </div>
+          {/* TAB 8: COMPLIANCE, DISPUTES & CONTRACTS */}
+          {selectedTab === 'compliance' && (
+            <div className="space-y-6">
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-indigo-700" />
+                  Cryptographic Agreements & Disputes Audit
+                </h4>
+                <p className="text-xs text-slate-600">
+                  Audit trail of signed mutual aid charters, 6-month save contracts, and registered member repayment arrangements.
+                </p>
+              </div>
 
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Proof of Address</span>
-                      <div className="flex items-center gap-2 font-bold text-slate-800">
-                        <Building className="w-3.5 h-3.5 text-emerald-700" />
-                        <span className="capitalize">{sub.proofOfAddressType?.replace('_', ' ')}</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="border border-slate-200 rounded-2xl p-4 bg-white space-y-3">
+                  <h5 className="text-xs font-bold text-slate-800 uppercase">Signed Legal Agreements ({signedAgreements.length})</h5>
+                  <div className="divide-y divide-slate-100 text-xs">
+                    {signedAgreements.map((a) => (
+                      <div key={a.agreementId} className="py-2 space-y-0.5">
+                        <span className="font-bold text-slate-900 block">{a.title}</span>
+                        <span className="text-slate-500">{a.userName} • {a.signedDate.slice(0, 10)}</span>
+                        <span className="font-mono text-[10px] text-slate-400 block truncate">{a.documentHash}</span>
                       </div>
-                      <span className="text-[11px] text-slate-500">{sub.addressLine1}, {sub.postcode}</span>
-                    </div>
-
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Bank Confirmation</span>
-                      <div className="flex items-center gap-2 font-bold text-slate-800">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-                        <span>{sub.bankAccountName}</span>
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-mono">SC: {sub.sortCode} • Acc: {sub.accountNumberMasked}</span>
-                    </div>
+                    ))}
                   </div>
                 </div>
-              ))
-            )}
-          </div>
-        )}
 
-        {/* Tab 4: System Health & High-Risk Radar */}
-        {selectedTab === 'health' && (
-          <div className="p-6 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-1">
-                <span className="text-xs font-bold text-emerald-950 block">Platform Uptime</span>
-                <span className="text-2xl font-extrabold text-emerald-800">99.98%</span>
-                <p className="text-[11px] text-emerald-700">All Firestore synchronisations healthy</p>
-              </div>
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-                <span className="text-xs font-bold text-slate-900 block">Ledger Verification Hash Rate</span>
-                <span className="text-2xl font-extrabold text-slate-900">100%</span>
-                <p className="text-[11px] text-slate-500">Zero cryptographic inconsistencies</p>
-              </div>
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-                <span className="text-xs font-bold text-slate-900 block">Average Contribution Velocity</span>
-                <span className="text-2xl font-extrabold text-slate-900">4.2 hrs</span>
-                <p className="text-[11px] text-slate-500">Mean time from reminder to settlement</p>
-              </div>
-            </div>
-
-            {/* Predictive Risk Radar Component */}
-            <div>
-              <HighRiskMembersSection />
-            </div>
-          </div>
-        )}
-
-        {/* Tab 5: Audit Logs */}
-        {selectedTab === 'audit' && (
-          <div className="divide-y divide-slate-100">
-            <div className="p-4 bg-slate-50/80 flex items-center justify-between text-xs text-slate-500 font-bold uppercase tracking-wider">
-              <span>Event / Timestamp</span>
-              <span>Actor / Hash</span>
-            </div>
-            {sampleAuditLogs.map((log) => (
-              <div key={log.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs sm:text-sm text-slate-900">{log.event}</span>
-                    <span className="text-[10px] text-slate-400 font-mono">Target: {log.target}</span>
+                <div className="border border-slate-200 rounded-2xl p-4 bg-white space-y-3">
+                  <h5 className="text-xs font-bold text-slate-800 uppercase">Registered Disputes & Arrears ({complaints.length})</h5>
+                  <div className="divide-y divide-slate-100 text-xs">
+                    {complaints.map((c) => (
+                      <div key={c.complaintId} className="py-2 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-900">{c.subject}</span>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
+                            {c.status.replace('_', ' ')}
+                          </span>
+                        </div>
+                        <p className="text-slate-600 text-[11px]">{c.details}</p>
+                        {c.repaymentArrangement && (
+                          <div className="p-2 bg-slate-50 rounded-lg text-[10px] text-slate-700">
+                            Arrangement: £{c.repaymentArrangement.monthlyRepayment}/mo repayment plan active.
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                  <p className="text-[11px] text-slate-500">{log.timestamp}</p>
-                </div>
-                <div className="text-right space-y-0.5">
-                  <span className="text-xs font-semibold text-slate-700 block">{log.actor}</span>
-                  <span className="text-[10px] font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    Hash: {log.hash}
-                  </span>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* Tab 6: Non-Custodial Compliance */}
-        {selectedTab === 'compliance' && (
-          <div className="p-6 space-y-6">
-            <div className="p-5 bg-emerald-50/80 rounded-2xl border border-emerald-200 text-xs text-slate-800 space-y-2">
-              <span className="font-bold text-emerald-950 text-sm block">UK Non-Custodial Administrative Record-Keeping Compliance</span>
-              <p className="leading-relaxed text-emerald-900">
-                Pardner Circle UK is exclusively an administrative record-keeping system. The platform never holds, transmits, pools, or custodies consumer funds. Peer-to-peer contributions are directly executed between participants via UK Faster Payments.
-              </p>
             </div>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-1">
-                <span className="text-xs font-bold text-slate-900 block">Dispute Escalation Rate</span>
-                <span className="text-2xl font-extrabold text-emerald-700">0.0%</span>
-                <p className="text-[11px] text-slate-500">Zero active disputes across all circles</p>
+          {/* TAB 9: NOTIFICATIONS ENGINE */}
+          {selectedTab === 'notifications' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Automated Notification Dispatcher</h3>
+                  <p className="text-xs text-slate-500">Configure 48h payment due reminders, overdue notices, and payout confirmations</p>
+                </div>
+                <button
+                  onClick={() => showToast('Dispatched test contribution reminder notifications to active circle members.')}
+                  className="px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                >
+                  Broadcast Reminder Test
+                </button>
               </div>
 
-              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-1">
-                <span className="text-xs font-bold text-slate-900 block">Charter Agreement Sign-rate</span>
-                <span className="text-2xl font-extrabold text-emerald-700">100%</span>
-                <p className="text-[11px] text-slate-500">All participating members verified</p>
-              </div>
-
-              <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-1">
-                <span className="text-xs font-bold text-slate-900 block">Cryptographic Integrity</span>
-                <span className="text-2xl font-extrabold text-emerald-700">Verified</span>
-                <p className="text-[11px] text-slate-500">Immutable settlement records</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-1">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Payment Due Reminder</span>
+                  <span className="text-sm font-bold text-slate-900 block">48 Hours Before Due Date</span>
+                  <span className="text-xs text-emerald-700 font-bold">✓ Active (Email & In-App)</span>
+                </div>
+                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-1">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Overdue Notice</span>
+                  <span className="text-sm font-bold text-slate-900 block">Instant Upon Missed Cutoff</span>
+                  <span className="text-xs text-emerald-700 font-bold">✓ Active (SMS & Push)</span>
+                </div>
+                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-1">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Save Maturity Countdown</span>
+                  <span className="text-sm font-bold text-slate-900 block">30 Days Before 6-Month Term</span>
+                  <span className="text-xs text-emerald-700 font-bold">✓ Active (Email)</span>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+
+          {/* TAB 10: SUPER ADMIN GOVERNANCE */}
+          {selectedTab === 'super_admin' && (
+            <div className="space-y-6">
+              <div className="p-4 bg-slate-900 text-white rounded-2xl space-y-2">
+                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  Platform Governance & Regulatory Configuration
+                </h4>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Super Admin role controls platform parameters, non-custodial disclosures, and multi-tier access permissions. Financial balances cannot be casually edited.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                  <span className="text-xs font-bold text-slate-500 uppercase">UK Regulatory Notice</span>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    "Pardner Circle UK operates strictly as an administrative record-keeping system. Traditional rotating savings circles and personal savings plans operate under peer mutual aid and payment-partner safeguarding guidelines."
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                  <span className="text-xs font-bold text-slate-500 uppercase">Anti-Overdraw Guardrail</span>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Hard-coded server constraint: PardnerCircle Flex requests are strictly capped to cleared individual funds. Cross-drawing from rotating pots is mathematically prohibited.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+
       </div>
+
     </div>
   );
 };

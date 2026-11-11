@@ -19,7 +19,9 @@ import {
   ShieldAlert, 
   ChevronLeft, 
   ChevronRight,
-  ShieldCheck
+  ShieldCheck,
+  Sparkles,
+  Zap
 } from 'lucide-react';
 import { Logo } from '../common/Logo';
 import { useAuth } from '../../context/AuthContext';
@@ -53,7 +55,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const sections = [
     {
-      title: 'MAIN',
+      title: 'SAVINGS PRODUCTS',
+      items: [
+        { to: '/app?tab=traditional', label: 'Traditional Pardner', icon: Users },
+        { to: '/app?tab=save', label: 'PardnerCircle Save', icon: Sparkles },
+        { to: '/app?tab=flex', label: 'PardnerCircle Flex', icon: Zap },
+      ],
+    },
+    {
+      title: 'MAIN & CIRCLES',
       items: [
         { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
         { to: '/app/circles', label: 'My Circles', icon: Users },

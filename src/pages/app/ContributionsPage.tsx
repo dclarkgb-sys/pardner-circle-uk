@@ -34,7 +34,7 @@ export const ContributionsPage: React.FC = () => {
 
   const memberName = userProfile?.firstName
     ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim()
-    : userProfile?.displayName || 'Marcus Campbell';
+    : userProfile?.displayName || 'Member';
 
   // Filter contributions by circle, status filter tab, and search query
   const filteredContributions = contributions.filter((c) => {

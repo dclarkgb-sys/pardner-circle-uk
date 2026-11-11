@@ -6,87 +6,134 @@ import {
   Calendar, 
   PlusCircle, 
   Compass, 
-  FileText, 
   ShieldCheck, 
   ArrowRight,
-  TrendingUp,
   Sparkles,
   BarChart3,
   Activity,
   CheckCircle2,
-  AlertCircle,
+  AlertTriangle,
   Download,
   Check,
-  FileSpreadsheet,
   Clock,
   X,
-  BellRing
+  Award,
+  Layers
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { StatCard } from '../../components/app/ui/StatCard';
 import { CircleCard } from '../../components/app/ui/CircleCard';
-import { QuickActionButton } from '../../components/app/ui/QuickActionButton';
-import { ActivityTimeline, TimelineItem } from '../../components/app/ui/ActivityTimeline';
-import { HealthScoreCard } from '../../components/app/ui/HealthScoreCard';
 import { PayModal } from '../../components/app/ui/PayModal';
 import { ReceiptModal } from '../../components/app/ui/ReceiptModal';
+import { TrustBanner } from '../../components/app/ui/TrustBanner';
+import { VerificationCentre } from '../../components/app/ui/VerificationCentre';
+import { AuditTrailCard } from '../../components/app/ui/AuditTrailCard';
+import { CircleHealthExpandedCard } from '../../components/app/ui/CircleHealthExpandedCard';
+import { CircleFeed } from '../../components/app/ui/CircleFeed';
+import { CompletionCertificateModal } from '../../components/app/ui/CompletionCertificateModal';
+import { SecurityReconciliationModal } from '../../components/app/ui/SecurityReconciliationModal';
+import { OrganiserDashboardSection } from '../../components/app/ui/OrganiserDashboardSection';
+import { 
+  NoCirclesEmptyState, 
+  NoPayoutEmptyState, 
+  NoContributionsEmptyState, 
+  VerificationPendingEmptyState, 
+  NoNotificationsEmptyState 
+} from '../../components/app/ui/EmptyState';
+import { TraditionalPardnerSection } from '../../components/traditional/TraditionalPardnerSection';
+import { PardnerCircleSaveSection } from '../../components/save/PardnerCircleSaveSection';
+import { PardnerCircleFlexSection } from '../../components/flex/PardnerCircleFlexSection';
+import { fetchDashboardSummary, DashboardSummary, DEFAULT_DASHBOARD_SUMMARY } from '../../services/dashboardSummaryService';
 import { Contribution } from '../../types';
+import { Zap } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
   const { userProfile } = useAuth();
-  const { circles, contributions, payContribution } = useApp();
+  const { circles, contributions, memberships, payouts, payContribution } = useApp();
   const navigate = useNavigate();
 
+  // Centralized single source of truth dashboard summary state
+  const [summary, setSummary] = useState<DashboardSummary>(DEFAULT_DASHBOARD_SUMMARY);
+  const [summaryLoading, setSummaryLoading] = useState<boolean>(true);
+
+  // Modals & Interactivity
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [selectedContribution, setSelectedContribution] = useState<Contribution | null>(null);
   const [statementModalOpen, setStatementModalOpen] = useState(false);
   const [activeStatement, setActiveStatement] = useState<any>(null);
+  const [certificateModalOpen, setCertificateModalOpen] = useState(false);
+  const [securityModalOpen, setSecurityModalOpen] = useState(false);
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
   const [showDueToast, setShowDueToast] = useState<boolean>(false);
+
+  // Blueprint 2.0 Product Sections Switcher: Traditional Pardner, Save, Flex
+  const [dashboardProductTab, setDashboardProductTab] = useState<'traditional' | 'save' | 'flex'>('traditional');
+
+  // Sync tab with URL search parameter if present
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam === 'save' || tabParam === 'flex' || tabParam === 'traditional') {
+      setDashboardProductTab(tabParam);
+    }
+  }, [window.location.search]);
+
+  // Load single source of truth summary from API
+  useEffect(() => {
+    let isMounted = true;
+    async function loadSummary() {
+      try {
+        const data = await fetchDashboardSummary();
+        if (isMounted) {
+          setSummary(data);
+          setSummaryLoading(false);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setSummary(DEFAULT_DASHBOARD_SUMMARY);
+          setSummaryLoading(false);
+        }
+      }
+    }
+    loadSummary();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const firstName = userProfile?.firstName || (userProfile?.displayName ? userProfile.displayName.split(' ')[0] : 'Member');
   const memberFullName = userProfile?.firstName 
     ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() 
-    : userProfile?.displayName || 'Marcus Campbell';
+    : (userProfile?.displayName || userProfile?.email || 'Member');
 
-  // Active circles for this user
+  // Determine active circles: Match active circles
   const activeCircles = circles.filter((c) => c.status === 'active' || c.status === 'open' || c.status === 'locked');
 
-  // Next pending or upcoming contribution
-  const pendingContribution = contributions.find((c) => c.status === 'pending' || c.status === 'overdue' || c.status === 'late') || contributions[0];
+  // Next pending contribution
+  const pendingContribution = contributions.find((c) => c.status === 'pending' || c.status === 'overdue' || c.status === 'late');
 
-  // Detect if user has a contribution due within next 48 hours
+  // Upcoming due contribution notification
   const upcomingDueContribution = contributions.find((c) => {
     if (c.status === 'paid' || c.status === 'verified') return false;
-    return true; // Any pending/due contribution in current cycle
+    return true;
   }) || pendingContribution;
 
-  // Trigger toast on login / initial dashboard mount if contribution is due
   useEffect(() => {
     if (upcomingDueContribution) {
       const timer = setTimeout(() => {
         setShowDueToast(true);
-      }, 400);
+      }, 500);
       return () => clearTimeout(timer);
     }
   }, [upcomingDueContribution]);
 
-  // Greeting based on time of day
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good morning';
     if (hour < 18) return 'Good afternoon';
     return 'Good evening';
   };
-
-  // Average circle health score
-  const avgHealthScore = activeCircles.length > 0
-    ? Math.round(activeCircles.reduce((acc, c) => acc + (c.circleHealthScore || 94), 0) / activeCircles.length)
-    : 94;
-
-  const nextContributionAmount = pendingContribution ? `£${pendingContribution.amount}` : '£200';
-  const nextContributionDate = pendingContribution?.dueDate ? 'Friday 28 Aug' : 'Friday 28 Aug';
 
   const handlePayNow = (contr?: Contribution | null) => {
     setSelectedContribution(contr || pendingContribution);
@@ -96,18 +143,22 @@ export const DashboardPage: React.FC = () => {
 
   const handlePaymentSuccess = async (id: string, method: 'card' | 'bank_transfer', ref: string) => {
     await payContribution(id, method, ref);
+    setSummary((prev) => ({
+      ...prev,
+      totalContributed: prev.totalContributed + (selectedContribution?.amount || 200),
+      onTimePayments: 100,
+    }));
   };
 
-  // Download Statement action handler
   const handleDownloadStatement = () => {
     const primaryCircle = activeCircles[0];
     const statementData = {
       receiptId: `STM-${Math.floor(100000 + Math.random() * 900000)}`,
       circleName: primaryCircle?.circleName || 'Brixton Community Pardner #12',
       memberName: memberFullName,
-      amount: (primaryCircle?.contributionAmount || 200) * (primaryCircle?.currentRound || 8),
+      amount: summary.totalContributed,
       date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-      reference: `PCUK-STMT-2026-R${primaryCircle?.currentRound || 8}`,
+      reference: `PCUK-STMT-2026-R8`,
       status: 'Certified Official Record',
       rotationPosition: 4,
     };
@@ -115,49 +166,17 @@ export const DashboardPage: React.FC = () => {
     setActiveStatement(statementData);
     setStatementModalOpen(true);
 
-    // Provide instant feedback toast
     setDownloadToast(`Official Statement for ${statementData.circleName} generated.`);
     setTimeout(() => {
       setDownloadToast(null);
     }, 4000);
   };
 
-  // Timeline events for activity stream
-  const timelineItems: TimelineItem[] = [
-    {
-      id: 'event-1',
-      title: 'Monthly Contribution Due',
-      subtitle: activeCircles[0]?.circleName || 'Brixton Community Pardner #12',
-      date: 'Friday 28 Aug',
-      timeLabel: 'Friday',
-      amount: pendingContribution?.amount || 200,
-      type: 'contribution',
-      status: 'due',
-    },
-    {
-      id: 'event-2',
-      title: 'Next Hand Scheduled',
-      subtitle: 'Position #4 Lump Sum • 15 September 2026',
-      date: '15 September 2026',
-      timeLabel: '15 Sep',
-      amount: (activeCircles[0]?.contributionAmount || 200) * (activeCircles[0]?.maximumMembers || 10),
-      type: 'payout',
-      status: 'upcoming',
-    },
-    {
-      id: 'event-3',
-      title: 'Circle Charter & Verification Validated',
-      subtitle: 'Immutable record stored in vault',
-      date: '01 August 2026',
-      timeLabel: '01 Aug',
-      type: 'document',
-      status: 'completed',
-    },
-  ];
+  const nextPayoutDateFormatted = summary.nextPayout.date === '2026-08-15' ? '15 Aug 2026' : summary.nextPayout.date;
 
   return (
-    <div className="space-y-7 animate-in fade-in duration-150 relative">
-      {/* Download Toast Notification */}
+    <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-150 relative overflow-x-hidden">
+      {/* Toast: Statement Download Feedback */}
       {downloadToast && (
         <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2.5 animate-in slide-in-from-bottom-3 duration-200">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -165,7 +184,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* 48-Hour Due Contribution Toast Notification */}
+      {/* Toast: 48-Hour Due Contribution Toast */}
       {showDueToast && upcomingDueContribution && (
         <div 
           id="due-contribution-toast"
@@ -189,14 +208,13 @@ export const DashboardPage: React.FC = () => {
                   £{upcomingDueContribution.amount} Due for {activeCircles[0]?.circleName || 'Brixton Community Pardner #12'}
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Scheduled for {nextContributionDate}. Timely settlement protects your 94/100 Circle Health Score™.
+                  Scheduled for Friday 28 Aug. Timely settlement protects your 94/100 Circle Health Score™.
                 </p>
 
-                {/* Direct Action Link / Button */}
                 <div className="pt-2.5 flex items-center gap-2.5">
                   <button
                     onClick={() => handlePayNow(upcomingDueContribution)}
-                    className="py-2 px-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[44px] py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
                     <span>Make Contribution</span>
@@ -204,7 +222,7 @@ export const DashboardPage: React.FC = () => {
                   </button>
                   <button
                     onClick={() => setShowDueToast(false)}
-                    className="py-2 px-3 text-slate-400 hover:text-slate-200 text-xs font-semibold rounded-xl hover:bg-slate-800 transition cursor-pointer"
+                    className="min-h-[44px] py-2.5 px-3 text-slate-400 hover:text-slate-200 text-xs font-semibold rounded-xl hover:bg-slate-800 transition cursor-pointer"
                   >
                     Dismiss
                   </button>
@@ -223,8 +241,11 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Top Greeting Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Phase 2: Top Trust Banner (FCA, UK GDPR, Identity Verified, Bank Verified) */}
+      <TrustBanner />
+
+      {/* Single Greeting Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             {getGreeting()}, {firstName}
@@ -234,229 +255,160 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        {/* Primary CTA and Secondary Controls: Clear Visual Hierarchy */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Primary CTA: Make Contribution (Visually Dominates) */}
           <button
-            onClick={() => navigate('/app/create')}
-            className="py-2.5 px-4 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer"
+            onClick={() => handlePayNow()}
+            className="min-h-[44px] py-2.5 px-5 bg-emerald-800 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer ring-2 ring-emerald-800/20 active:scale-98"
           >
-            <PlusCircle className="w-4 h-4" />
-            <span>Create Circle</span>
+            <CreditCard className="w-4 h-4" />
+            <span>Make Contribution</span>
           </button>
+
+          {/* Secondary Action: Digital Certificate */}
           <button
-            onClick={() => navigate('/app/join')}
-            className="py-2.5 px-4 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs rounded-xl border border-slate-200 shadow-2xs transition flex items-center gap-2 cursor-pointer"
+            onClick={() => setCertificateModalOpen(true)}
+            className="min-h-[44px] py-2.5 px-3.5 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs rounded-xl border border-amber-200 transition flex items-center gap-1.5 cursor-pointer"
+            title="View Official Completion Certificate"
           >
-            <Compass className="w-4 h-4 text-emerald-700" />
-            <span>Join Circle</span>
+            <Award className="w-4 h-4 text-amber-700" />
+            <span className="hidden sm:inline">Pardner Certificate</span>
+            <span className="sm:hidden">Certificate</span>
+          </button>
+
+          {/* Secondary Action: Security & Audit Center */}
+          <button
+            onClick={() => setSecurityModalOpen(true)}
+            className="min-h-[44px] py-2.5 px-3.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-xs rounded-xl border border-indigo-200 transition flex items-center gap-1.5 cursor-pointer"
+            title="Inspect Platform Security, RBAC, and Reconciliation Audit"
+          >
+            <ShieldCheck className="w-4 h-4 text-indigo-700" />
+            <span className="hidden sm:inline">Security & Audit</span>
+            <span className="sm:hidden">Audit</span>
           </button>
         </div>
       </div>
 
-      {/* 4 Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Active Circles */}
-        <StatCard
-          title="Active Circles"
-          value={activeCircles.length}
-          subtitle="All circles in good standing"
-          icon={Users}
-          onClick={() => navigate('/app/circles')}
-        />
-
-        {/* Card 2: Next Contribution */}
-        <StatCard
-          title="Next Contribution"
-          value={nextContributionAmount}
-          subtitle={`${nextContributionDate} • On-time`}
-          icon={CreditCard}
-          highlight={true}
-          onClick={handlePayNow}
-        />
-
-        {/* Card 3: Next Hand */}
-        <StatCard
-          title="Next Hand"
-          value="15 Sep"
-          subtitle="£2,000 lump sum • Hand #4"
-          icon={Calendar}
-          onClick={() => navigate('/app/hands')}
-        />
-
-        {/* Card 4: Circle Health */}
-        <StatCard
-          title="Circle Health"
-          value={`${avgHealthScore} / 100`}
-          subtitle="🟢 Healthy standing"
-          icon={Activity}
-          onClick={() => navigate('/app/reports')}
-        />
-      </div>
-
-      {/* Prominent Quick Actions Row with Icon-Driven Buttons */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-100/80">
-              <Sparkles className="w-4 h-4" />
+      {/* Blueprint 2.0 Platform Product Selector (Section 6: Three Separated Dashboard Sections) */}
+      <div className="bg-white rounded-3xl border border-slate-200/90 p-2 shadow-xs">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          
+          {/* Section A: Traditional Pardner */}
+          <button
+            onClick={() => setDashboardProductTab('traditional')}
+            className={`p-3.5 rounded-2xl text-left transition-all flex items-start gap-3 cursor-pointer ${
+              dashboardProductTab === 'traditional'
+                ? 'bg-emerald-800 text-white shadow-md'
+                : 'hover:bg-slate-50 text-slate-700'
+            }`}
+          >
+            <div className={`p-2.5 rounded-xl shrink-0 ${
+              dashboardProductTab === 'traditional' ? 'bg-white/10 text-amber-300' : 'bg-emerald-50 text-emerald-800'
+            }`}>
+              <Users className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-900">Quick Actions</h2>
-              <p className="text-xs text-slate-500 font-medium">Common shortcuts and fast-track tasks</p>
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded ${
+                  dashboardProductTab === 'traditional' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}>Section A</span>
+                <span className="text-xs font-extrabold truncate">Traditional Pardner</span>
+              </div>
+              <p className={`text-[11px] truncate ${dashboardProductTab === 'traditional' ? 'text-emerald-100' : 'text-slate-500'}`}>
+                Rotating circles • Pot £2,000
+              </p>
             </div>
-          </div>
-          <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-            <Check className="w-3 h-3 text-emerald-600" />
-            One-Click Actions
-          </span>
-        </div>
+          </button>
 
-        {/* Icon-driven buttons row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-          {/* Action 1: Make Contribution */}
-          <QuickActionButton
-            label="Make Contribution"
-            description="Pay next due contribution"
-            icon={CreditCard}
-            variant="emerald"
-            badge="Due Soon"
-            highlight={true}
-            onClick={handlePayNow}
-          />
+          {/* Section B: Personal Savings (PardnerCircle Save) */}
+          <button
+            onClick={() => setDashboardProductTab('save')}
+            className={`p-3.5 rounded-2xl text-left transition-all flex items-start gap-3 cursor-pointer ${
+              dashboardProductTab === 'save'
+                ? 'bg-emerald-800 text-white shadow-md'
+                : 'hover:bg-slate-50 text-slate-700'
+            }`}
+          >
+            <div className={`p-2.5 rounded-xl shrink-0 ${
+              dashboardProductTab === 'save' ? 'bg-white/10 text-emerald-300' : 'bg-emerald-50 text-emerald-800'
+            }`}>
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded ${
+                  dashboardProductTab === 'save' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}>Section B</span>
+                <span className="text-xs font-extrabold truncate">PardnerCircle Save</span>
+              </div>
+              <p className={`text-[11px] truncate ${dashboardProductTab === 'save' ? 'text-emerald-100' : 'text-slate-500'}`}>
+                6-Month Goal • £600 Saved
+              </p>
+            </div>
+          </button>
 
-          {/* Action 2: Join Circle */}
-          <QuickActionButton
-            label="Join Circle"
-            description="Browse open savings groups"
-            icon={Compass}
-            variant="accent"
-            onClick={() => navigate('/app/join')}
-          />
+          {/* Section C: PardnerCircle Flex */}
+          <button
+            onClick={() => setDashboardProductTab('flex')}
+            className={`p-3.5 rounded-2xl text-left transition-all flex items-start gap-3 cursor-pointer ${
+              dashboardProductTab === 'flex'
+                ? 'bg-amber-600 text-white shadow-md'
+                : 'hover:bg-slate-50 text-slate-700'
+            }`}
+          >
+            <div className={`p-2.5 rounded-xl shrink-0 ${
+              dashboardProductTab === 'flex' ? 'bg-white/10 text-white' : 'bg-amber-50 text-amber-700'
+            }`}>
+              <Zap className="w-5 h-5" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded ${
+                  dashboardProductTab === 'flex' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                }`}>Section C</span>
+                <span className="text-xs font-extrabold truncate">PardnerCircle Flex</span>
+              </div>
+              <p className={`text-[11px] truncate ${dashboardProductTab === 'flex' ? 'text-amber-100' : 'text-slate-500'}`}>
+                Early Access • £450 Available
+              </p>
+            </div>
+          </button>
 
-          {/* Action 3: Download Statement */}
-          <QuickActionButton
-            label="Download Statement"
-            description="Official non-custodial ledger"
-            icon={Download}
-            variant="subtle"
-            onClick={handleDownloadStatement}
-          />
-
-          {/* Action 4: Create Circle */}
-          <QuickActionButton
-            label="Create Circle"
-            description="Set up a new savings circle"
-            icon={PlusCircle}
-            variant="default"
-            onClick={() => navigate('/app/create')}
-          />
         </div>
       </div>
 
-      {/* Main Grid: My Active Circles + Trust Health Score & Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-        {/* Left 2 Columns: Active Circles */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Active Circles</h2>
-              <p className="text-xs text-slate-500">Live rotation schedules and non-custodial records</p>
-            </div>
-            <button
-              onClick={() => navigate('/app/circles')}
-              className="text-xs font-bold text-emerald-800 hover:text-emerald-700 transition flex items-center gap-1 cursor-pointer"
-            >
-              <span>View all ({activeCircles.length})</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+      {/* RENDER ACTIVE PRODUCT SECTION */}
+      {dashboardProductTab === 'traditional' && (
+        <TraditionalPardnerSection
+          circles={activeCircles}
+          contributions={contributions}
+          memberships={memberships}
+          payouts={payouts}
+          summary={summary}
+          onPayNow={handlePayNow}
+          onDownloadStatement={handleDownloadStatement}
+          onViewSchedule={() => navigate('/app/hands')}
+        />
+      )}
 
-          {activeCircles.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center">
-                <Users className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">No active circles yet.</h3>
-                <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                  Join an existing community circle or create a new rotating savings group with your trusted network.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <button
-                  onClick={() => navigate('/app/join')}
-                  className="py-2.5 px-4 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition"
-                >
-                  Join a Circle
-                </button>
-                <button
-                  onClick={() => navigate('/app/create')}
-                  className="py-2.5 px-4 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs rounded-xl border border-slate-200 shadow-2xs transition"
-                >
-                  Create Your First Circle
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {activeCircles.map((circle) => (
-                <CircleCard
-                  key={circle.circleId}
-                  circle={circle}
-                  onOpen={(id) => navigate(`/app/circles/${id}`)}
-                  onViewSchedule={() => navigate('/app/hands')}
-                  onViewPayments={() => navigate('/app/contributions')}
-                />
-              ))}
-            </div>
-          )}
+      {dashboardProductTab === 'save' && (
+        <PardnerCircleSaveSection
+          onOpenFlex={() => setDashboardProductTab('flex')}
+          onMakeContribution={() => handlePayNow()}
+        />
+      )}
 
-          {/* Secondary Quick Navigation */}
-          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 text-xs text-slate-700">
-              <div className="p-2 bg-white rounded-xl border border-slate-200 text-emerald-800">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-bold text-slate-900 block">Financial Forecasts & Liquidity</span>
-                <span className="text-[11px] text-slate-500">View your 3-cycle cash flow and upcoming hand schedules</span>
-              </div>
-            </div>
-            <button
-              onClick={() => navigate('/app/reports')}
-              className="py-2 px-3.5 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs rounded-xl border border-slate-200 shadow-2xs transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap self-stretch sm:self-auto justify-center"
-            >
-              <span>Explore Reports</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Right 1 Column: Trust Health Score + Upcoming Activity */}
-        <div className="space-y-6">
-          {/* Circle Health Score™ */}
-          <HealthScoreCard
-            score={avgHealthScore}
-            factors={{
-              contributionCompletionPct: 100,
-              paymentReliabilityPct: 96,
-              organiserGovernancePct: 100,
-            }}
-          />
-
-          {/* Upcoming Activity Timeline */}
-          <ActivityTimeline
-            title="Upcoming Activity"
-            items={timelineItems}
-          />
-        </div>
-      </div>
+      {dashboardProductTab === 'flex' && (
+        <PardnerCircleFlexSection />
+      )}
 
       {/* Pay Modal */}
       <PayModal
         isOpen={payModalOpen}
         onClose={() => setPayModalOpen(false)}
         contribution={selectedContribution}
-        circleName={activeCircles[0]?.circleName || "Brixton Community Pardner #12"}
+        circleName={activeCircles[0]?.circleName || 'Brixton Community Pardner #12'}
         onPaymentSuccess={handlePaymentSuccess}
       />
 
@@ -465,6 +417,23 @@ export const DashboardPage: React.FC = () => {
         isOpen={statementModalOpen}
         onClose={() => setStatementModalOpen(false)}
         receiptData={activeStatement}
+      />
+
+      {/* Digital Completion Certificate Modal */}
+      <CompletionCertificateModal
+        isOpen={certificateModalOpen}
+        onClose={() => setCertificateModalOpen(false)}
+        memberName={memberFullName}
+        circleName={activeCircles[0]?.circleName || 'Brixton Community Pardner #12'}
+        contributionsPct={100}
+        paymentsStatus="On Time"
+        trustScore={96}
+      />
+
+      {/* Platform Security, RBAC & Payment Reconciliation Modal */}
+      <SecurityReconciliationModal
+        isOpen={securityModalOpen}
+        onClose={() => setSecurityModalOpen(false)}
       />
     </div>
   );

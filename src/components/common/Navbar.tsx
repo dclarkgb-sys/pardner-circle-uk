@@ -40,15 +40,8 @@ export const Navbar: React.FC<Props> = ({
   onMarkRead,
   onMarkAllRead,
 }) => {
-  const { userProfile, activeRole, switchRole, logout, demoLoginAs } = useAuth();
+  const { userProfile, activeRole, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
-
-  const handleRoleSelect = (role: UserRole) => {
-    switchRole(role);
-    demoLoginAs(role);
-    setRoleDropdownOpen(false);
-  };
 
   return (
     <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md">
@@ -188,28 +181,8 @@ export const Navbar: React.FC<Props> = ({
           {/* Right Actions & Role Switcher */}
           <div className="flex items-center gap-3">
 
-            {/* Live ViewAs Role Selector */}
-            <ViewAs
-              role={
-                (activeRole === 'superadmin' || activeRole === 'Platform Administrator')
-                  ? 'Platform Owner'
-                  : (activeRole === 'circle_admin' || activeRole === 'Circle Administrator')
-                  ? 'Circle Administrator'
-                  : activeRole
-              }
-              name={
-                (activeRole === 'superadmin' || activeRole === 'Platform Administrator')
-                  ? 'Pardner Circle UK'
-                  : (userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() : 'Pardner Circle UK')
-              }
-              email={
-                (activeRole === 'superadmin' || activeRole === 'Platform Administrator')
-                  ? 'admin@pardnercircleuk.com'
-                  : (userProfile?.email || 'admin@pardnercircleuk.com')
-              }
-              activeRole={activeRole}
-              onRoleSelect={handleRoleSelect}
-            />
+            {/* Verified Session Indicator */}
+            <ViewAs />
 
             {/* Notification Bell */}
             <NotificationCenter 

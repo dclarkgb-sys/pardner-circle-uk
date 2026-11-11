@@ -23,7 +23,7 @@ import { UserRole } from '../../types';
 import { KYCVerification } from '../../components/auth/KYCVerification';
 
 export const RegisterPage: React.FC = () => {
-  const { signUp, signInWithGoogle, demoLoginAs } = useAuth();
+  const { signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   // Registration step: 'form' | 'kyc'
@@ -116,18 +116,6 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
-  const handleDemoStart = async (role: UserRole) => {
-    setIsLoading(true);
-    try {
-      await demoLoginAs(role);
-      navigate('/app');
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const ukRegions = [
     'London & Greater London',
     'West Midlands (Birmingham, Coventry)',
@@ -181,37 +169,6 @@ export const RegisterPage: React.FC = () => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-xl">
         <div className="bg-slate-900 border border-slate-800 py-8 px-6 sm:px-10 shadow-2xl rounded-3xl space-y-6">
-          
-          {/* Quick Demo Access Bar */}
-          <div className="bg-slate-950/80 border border-emerald-800/40 rounded-2xl p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-              <span className="flex items-center gap-1.5 text-emerald-400">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Instant Evaluation Mode</span>
-              </span>
-              <span className="text-[10px] text-slate-500 font-medium">1-Click Test Access</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => handleDemoStart('Member')}
-                disabled={isLoading}
-                className="py-2 px-3 bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <Users className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Start as Member</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemoStart('Circle Administrator')}
-                disabled={isLoading}
-                className="py-2 px-3 bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <Building className="w-3.5 h-3.5 text-amber-400" />
-                <span>Start as Organiser</span>
-              </button>
-            </div>
-          </div>
 
           {error && (
             <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex items-start gap-3 text-rose-300 text-xs">
@@ -282,7 +239,7 @@ export const RegisterPage: React.FC = () => {
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Marcus"
+                    placeholder="Jane"
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
                   />
                 </div>
@@ -299,7 +256,7 @@ export const RegisterPage: React.FC = () => {
                     required
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Campbell"
+                    placeholder="Doe"
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
                   />
                 </div>
@@ -318,7 +275,7 @@ export const RegisterPage: React.FC = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="marcus@example.co.uk"
+                  placeholder="jane.doe@example.co.uk"
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
                 />
               </div>

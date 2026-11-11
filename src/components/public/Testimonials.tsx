@@ -28,7 +28,7 @@ export const Testimonials: React.FC = () => {
     },
     {
       id: 't2',
-      name: 'Marcus Campbell',
+      name: 'Marcus C.',
       role: 'Member (Healthcare Staff)',
       location: 'Handsworth, Birmingham',
       cityBadge: 'Handsworth, Birmingham 🇬🇧',

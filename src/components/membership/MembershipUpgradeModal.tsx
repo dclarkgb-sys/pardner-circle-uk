@@ -12,6 +12,7 @@ interface Props {
   onSuccess: () => void;
   isAlreadySubscribed?: boolean;
   nextBillingDate?: string;
+  memberName?: string;
   userEmail?: string;
   userId?: string;
 }
@@ -22,15 +23,16 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
   onSuccess,
   isAlreadySubscribed = false,
   nextBillingDate = '3rd September 2026',
+  memberName,
   userEmail,
   userId
 }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [activeTab, setActiveTab] = useState<'checkout' | 'portal'>(isAlreadySubscribed ? 'portal' : 'checkout');
-  const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
-  const [cardExpiry, setCardExpiry] = useState('12/28');
-  const [cardCvc, setCardCvc] = useState('123');
-  const [cardName, setCardName] = useState('Marcus Campbell');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvc, setCardCvc] = useState('');
+  const [cardName, setCardName] = useState(memberName || '');
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
 

@@ -123,8 +123,9 @@ export const ReportsPage: React.FC = () => {
     const baseDate = new Date(2026, 7, 1); // August 2026
     let runningCumulative = 0;
 
+    const currentUserName = userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || 'You' : 'You';
     const recipientNames = [
-      'Marcus Campbell (You - Hand #4)',
+      `${currentUserName} (Hand #4)`,
       'Aisha Okonkwo (Hand #5)',
       'Kofi Mensa (Hand #6)',
       'David Smith (Hand #7)',

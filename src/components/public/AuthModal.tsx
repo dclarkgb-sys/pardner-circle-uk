@@ -148,7 +148,7 @@ export const AuthModal: React.FC<Props> = ({ initialMode = 'login', onClose, onS
                         required
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="Marcus"
+                        placeholder="Jane"
                         className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                       />
                     </div>

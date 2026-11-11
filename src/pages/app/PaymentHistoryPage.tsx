@@ -59,7 +59,7 @@ export const PaymentHistoryPage: React.FC = () => {
     setSelectedReceipt({
       receiptId: `REC-${t.id.slice(-6).toUpperCase()}`,
       circleName: circle?.circleName || 'Brixton Community Pardner #12',
-      memberName: userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName}` : 'Marcus Campbell',
+      memberName: userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() : (userProfile?.displayName || 'Member'),
       amount: t.amount,
       date: t.date,
       reference: t.reference,

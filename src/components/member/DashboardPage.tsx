@@ -34,7 +34,7 @@ export const DashboardPage: React.FC = () => {
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [selectedContribution, setSelectedContribution] = useState<Contribution | null>(null);
 
-  const firstName = userProfile?.firstName || (userProfile?.displayName ? userProfile.displayName.split(' ')[0] : 'Marcus');
+  const firstName = userProfile?.firstName || (userProfile?.displayName ? userProfile.displayName.split(' ')[0] : 'Member');
 
   // Active circles for this member
   const activeCircles = circles.filter((c) => c.status === 'active' || c.status === 'locked' || c.status === 'open');

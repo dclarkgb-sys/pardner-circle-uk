@@ -25,7 +25,7 @@ export const DEFAULT_VAULT_DOCUMENTS: DocumentVaultItem[] = [
     documentId: 'doc_overview',
     title: 'Pardner Circle UK - Overview & Guide',
     type: 'terms_and_conditions',
-    userId: 'user_member_1',
+    userId: 'system',
     createdDate: '2026-01-10',
     fileSizeBytes: 320000
   },
@@ -35,7 +35,7 @@ export const DEFAULT_VAULT_DOCUMENTS: DocumentVaultItem[] = [
     type: 'circle_agreement',
     circleId: 'circle_1',
     circleName: 'London Entrepreneurs Pot',
-    userId: 'user_member_1',
+    userId: 'system',
     createdDate: '2026-01-15',
     fileSizeBytes: 450000
   },
@@ -45,7 +45,7 @@ export const DEFAULT_VAULT_DOCUMENTS: DocumentVaultItem[] = [
     type: 'circle_agreement',
     circleId: 'circle_1',
     circleName: 'London Entrepreneurs Pot',
-    userId: 'user_member_1',
+    userId: 'system',
     createdDate: '2026-02-01',
     fileSizeBytes: 850000
   },
@@ -53,7 +53,7 @@ export const DEFAULT_VAULT_DOCUMENTS: DocumentVaultItem[] = [
     documentId: 'doc_rules_terms',
     title: 'Pardner Circle UK - Official Rules & Terms',
     type: 'terms_and_conditions',
-    userId: 'user_member_1',
+    userId: 'system',
     createdDate: '2026-01-01',
     fileSizeBytes: 410000
   },
@@ -63,7 +63,7 @@ export const DEFAULT_VAULT_DOCUMENTS: DocumentVaultItem[] = [
     type: 'completion_certificate',
     circleId: 'circle_comp_1',
     circleName: 'NHS Heroes Circle',
-    userId: 'user_member_1',
+    userId: 'system',
     createdDate: '2026-04-20',
     fileSizeBytes: 520000
   },
@@ -73,7 +73,7 @@ export const DEFAULT_VAULT_DOCUMENTS: DocumentVaultItem[] = [
     type: 'payment_receipt',
     circleId: 'circle_1',
     circleName: 'London Entrepreneurs Pot',
-    userId: 'user_member_1',
+    userId: 'system',
     createdDate: '2026-07-20',
     fileSizeBytes: 110000
   }

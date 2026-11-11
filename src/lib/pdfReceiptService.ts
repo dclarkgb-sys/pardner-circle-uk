@@ -24,8 +24,8 @@ export async function generateAndSaveContributionReceipt({
   const receiptRef = contribution.paymentReference || `REC-${contribution.contributionId.toUpperCase()}`;
   const paidDate = contribution.paidDate || new Date().toISOString().slice(0, 10);
   const circleName = circle?.circleName || 'Pardner Circle UK Savings Pot';
-  const memberName = contribution.memberName || (user?.firstName ? `${user.firstName} ${user.lastName || ''}` : 'Marcus Campbell');
-  const userId = contribution.memberId || user?.userId || 'user_member_1';
+  const memberName = contribution.memberName || (user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : (user?.displayName || 'Member'));
+  const userId = contribution.memberId || user?.userId || '';
 
   // --- PDF Styling & Layout ---
   // Header bar (Emerald 900)

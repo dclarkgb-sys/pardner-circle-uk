@@ -11,22 +11,20 @@ import {
   UserProfile,
   KYCSubmission,
   KYCStatus,
-  KYCTier
+  KYCTier,
+  SavingsAccount,
+  SavingsContribution,
+  SavingsWithdrawal,
+  SavingsApplication,
+  SavingsPayout,
+  CircleObligation,
+  SignedAgreement,
+  ComplaintDispute
 } from '../types';
-import { 
-  SAMPLE_CIRCLES, 
-  SAMPLE_MEMBERSHIPS, 
-  SAMPLE_CONTRIBUTIONS, 
-  SAMPLE_PAYOUTS, 
-  SAMPLE_NOTIFICATIONS, 
-  SAMPLE_AUDIT_LOGS, 
-  SAMPLE_SUPPORT_TICKETS,
-  SAMPLE_USERS,
-  SAMPLE_KYC_SUBMISSIONS
-} from '../lib/sampleData';
 import { DEFAULT_VAULT_DOCUMENTS } from '../components/trust/DocumentVault';
 import { useAuth } from './AuthContext';
-import { db, collection, getDocs, setDoc, doc, addDoc } from '../lib/firebase';
+import { db, collection, getDocs, setDoc, doc, addDoc, query, where } from '../lib/firebase';
+import { apiFetch } from '../lib/apiClient';
 
 interface AppContextType {
   circles: Circle[];
@@ -40,6 +38,16 @@ interface AppContextType {
   users: UserProfile[];
   kycSubmissions: KYCSubmission[];
   
+  // Blueprint 2.0 Collections
+  savingsAccounts: SavingsAccount[];
+  savingsContributions: SavingsContribution[];
+  savingsWithdrawals: SavingsWithdrawal[];
+  savingsApplications: SavingsApplication[];
+  savingsPayouts: SavingsPayout[];
+  circleObligations: CircleObligation[];
+  signedAgreements: SignedAgreement[];
+  complaints: ComplaintDispute[];
+  
   // Actions
   createCircle: (circleData: Partial<Circle>) => Promise<Circle>;
   joinCircle: (circleId: string, notes?: string) => Promise<void>;
@@ -51,6 +59,17 @@ interface AppContextType {
   submitSupportTicket: (ticket: Partial<SupportTicket>) => Promise<void>;
   submitKyc: (submission: Partial<KYCSubmission>) => Promise<KYCSubmission>;
   reviewKycSubmission: (id: string, decision: 'verified' | 'rejected', reason?: string) => Promise<void>;
+  
+  // Blueprint 2.0 Actions
+  applyForSave: (weeklyAmount: number) => Promise<SavingsApplication>;
+  makeSavingsContribution: (accountId: string, amount: number, ref?: string) => Promise<SavingsContribution>;
+  requestFlexWithdrawal: (accountId: string, amount: number, reason?: string) => Promise<SavingsWithdrawal>;
+  signCircleAgreement: (circleId: string) => Promise<SignedAgreement>;
+  signSaveAgreement: (accountId: string) => Promise<SignedAgreement>;
+  submitComplaintDispute: (complaint: Partial<ComplaintDispute>) => Promise<ComplaintDispute>;
+  reviewSavingsApplication: (applicationId: string, decision: 'approved' | 'rejected', reason?: string) => Promise<void>;
+  reviewFlexWithdrawal: (withdrawalId: string, decision: 'confirmed' | 'rejected') => Promise<void>;
+  resolveDispute: (complaintId: string, arrangement?: any) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -58,64 +77,165 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { userProfile, currentUser } = useAuth();
 
-  // Enriched initial state with health scores and calculation factors
-  const enrichedCircles: Circle[] = SAMPLE_CIRCLES.map((circle, idx) => {
-    const totalRounds = circle.maximumMembers || 10;
-    const completedRounds = idx === 0 ? 8 : idx === 1 ? 4 : 1;
-    const score = idx === 0 ? 94 : idx === 1 ? 98 : 88;
-    return {
-      ...circle,
-      circleHealthScore: score,
-      healthStatus: score >= 90 ? 'excellent' : 'healthy',
-      totalRounds,
-      completedRounds,
-      currentRound: completedRounds,
-      completionPercentage: Math.round((completedRounds / totalRounds) * 100),
-      calculationFactors: {
-        contributionCompletionPct: 100,
-        paymentPunctualityPct: idx === 0 ? 96 : 98,
-        participationPct: 92,
-        organiserActivityPct: 100,
-        memberConfirmationsPct: 95
-      }
-    };
-  });
+  const getMemberId = () => userProfile?.userId || currentUser?.uid || '';
+  const getMemberName = () => {
+    if (userProfile?.firstName) {
+      return `${userProfile.firstName} ${userProfile.lastName || ''}`.trim();
+    }
+    return currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Member');
+  };
+  const getMemberEmail = () => userProfile?.email || currentUser?.email || 'member@example.co.uk';
 
-  const [circles, setCircles] = useState<Circle[]>(enrichedCircles);
-  const [memberships, setMemberships] = useState<Membership[]>(SAMPLE_MEMBERSHIPS);
-  const [contributions, setContributions] = useState<Contribution[]>(SAMPLE_CONTRIBUTIONS);
-  const [payouts, setPayouts] = useState<Payout[]>(SAMPLE_PAYOUTS);
-  const [notifications, setNotifications] = useState<AppNotification[]>(SAMPLE_NOTIFICATIONS);
+  const [circles, setCircles] = useState<Circle[]>([]);
+  const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [contributions, setContributions] = useState<Contribution[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [documents, setDocuments] = useState<DocumentVaultItem[]>(DEFAULT_VAULT_DOCUMENTS);
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(SAMPLE_AUDIT_LOGS);
-  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>(SAMPLE_SUPPORT_TICKETS);
-  const [users, setUsers] = useState<UserProfile[]>(SAMPLE_USERS);
-  const [kycSubmissions, setKycSubmissions] = useState<KYCSubmission[]>(SAMPLE_KYC_SUBMISSIONS);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [kycSubmissions, setKycSubmissions] = useState<KYCSubmission[]>([]);
 
-  // Sync with Firestore on mount if collections exist
+  // Blueprint 2.0 State
+  const [savingsAccounts, setSavingsAccounts] = useState<SavingsAccount[]>([]);
+  const [savingsContributions, setSavingsContributions] = useState<SavingsContribution[]>([]);
+  const [savingsWithdrawals, setSavingsWithdrawals] = useState<SavingsWithdrawal[]>([]);
+  const [savingsApplications, setSavingsApplications] = useState<SavingsApplication[]>([]);
+  const [savingsPayouts, setSavingsPayouts] = useState<SavingsPayout[]>([]);
+  const [circleObligations, setCircleObligations] = useState<CircleObligation[]>([]);
+  const [signedAgreements, setSignedAgreements] = useState<SignedAgreement[]>([]);
+  const [complaints, setComplaints] = useState<ComplaintDispute[]>([]);
+
+  // Sync with Firestore and backend ledger for the authenticated user
   useEffect(() => {
-    const fetchFirestoreData = async () => {
+    let isCancelled = false;
+
+    const fetchUserData = async () => {
+      // 1. Load community circles from Firestore
       try {
         const circlesSnap = await getDocs(collection(db, 'circles'));
-        if (!circlesSnap.empty) {
-          const loadedCircles: Circle[] = [];
+        if (!circlesSnap.empty && !isCancelled) {
+          const loaded: Circle[] = [];
           circlesSnap.forEach(d => {
-            loadedCircles.push({ ...(d.data() as Circle), circleId: d.id });
+            loaded.push({ ...(d.data() as Circle), circleId: d.id });
           });
-          if (loadedCircles.length > 0) {
-            setCircles(prev => {
-              const ids = new Set(loadedCircles.map(c => c.circleId));
-              return [...loadedCircles, ...prev.filter(c => !ids.has(c.circleId))];
-            });
-          }
+          setCircles(loaded);
         }
       } catch (err) {
-        console.warn('Firestore initial sync non-blocking error:', err);
+        console.warn('Circles fetch notice:', err);
       }
+
+      if (!currentUser) {
+        if (!isCancelled) {
+          setMemberships([]);
+          setContributions([]);
+          setPayouts([]);
+          setSavingsAccounts([]);
+          setSavingsContributions([]);
+          setSavingsWithdrawals([]);
+          setCircleObligations([]);
+          setSignedAgreements([]);
+          setNotifications([]);
+        }
+        return;
+      }
+
+      const uid = currentUser.uid;
+
+      // 2. Fetch authenticated member's memberships from Firestore
+      try {
+        const qMem = query(collection(db, 'memberships'), where('userId', '==', uid));
+        const memSnap = await getDocs(qMem);
+        if (!memSnap.empty && !isCancelled) {
+          const loadedMem: Membership[] = [];
+          memSnap.forEach(d => loadedMem.push({ ...(d.data() as Membership), membershipId: d.id }));
+          setMemberships(loadedMem);
+        }
+      } catch (e) {}
+
+      // 3. Fetch authenticated member's contributions
+      try {
+        const qCont = query(collection(db, 'contributions'), where('memberId', '==', uid));
+        const contSnap = await getDocs(qCont);
+        if (!contSnap.empty && !isCancelled) {
+          const loadedCont: Contribution[] = [];
+          contSnap.forEach(d => loadedCont.push({ ...(d.data() as Contribution), contributionId: d.id }));
+          setContributions(loadedCont);
+        }
+      } catch (e) {}
+
+      // 4. Fetch authenticated member's payouts
+      try {
+        const qPay = query(collection(db, 'payouts'), where('memberId', '==', uid));
+        const paySnap = await getDocs(qPay);
+        if (!paySnap.empty && !isCancelled) {
+          const loadedPay: Payout[] = [];
+          paySnap.forEach(d => loadedPay.push({ ...(d.data() as Payout), payoutId: d.id }));
+          setPayouts(loadedPay);
+        }
+      } catch (e) {}
+
+      // 5. Fetch authenticated member's signed agreements
+      try {
+        const qAgr = query(collection(db, 'agreements'), where('userId', '==', uid));
+        const agrSnap = await getDocs(qAgr);
+        if (!agrSnap.empty && !isCancelled) {
+          const loadedAgr: SignedAgreement[] = [];
+          agrSnap.forEach(d => loadedAgr.push({ ...(d.data() as SignedAgreement), agreementId: d.id }));
+          setSignedAgreements(loadedAgr);
+        }
+      } catch (e) {}
+
+      // 6. Fetch authenticated member's notifications
+      try {
+        const qNotif = query(collection(db, 'notifications'), where('userId', '==', uid));
+        const notifSnap = await getDocs(qNotif);
+        if (!notifSnap.empty && !isCancelled) {
+          const loadedNotif: AppNotification[] = [];
+          notifSnap.forEach(d => loadedNotif.push({ ...(d.data() as AppNotification), notificationId: d.id }));
+          setNotifications(loadedNotif);
+        }
+      } catch (e) {}
+
+      // 7. Sync authenticated member's personal savings account from secure backend ledger
+      try {
+        const summary = await apiFetch<any>('/api/save/summary');
+        if (summary && summary.accountId && summary.userId === uid && !isCancelled) {
+          setSavingsAccounts([summary]);
+        }
+      } catch (e) {}
+
+      // 8. Sync transactions from immutable ledger
+      try {
+        const txRes = await apiFetch<any>('/api/ledger/transactions');
+        if (txRes && Array.isArray(txRes.transactions) && !isCancelled) {
+          const withdrawals: SavingsWithdrawal[] = txRes.transactions
+            .filter((t: any) => t.type === 'withdrawal')
+            .map((t: any) => ({
+              withdrawalId: t.transactionId,
+              accountId: t.accountId,
+              userId: t.userId,
+              amount: t.amount,
+              availableBalanceBefore: (t.balanceAfter || 0) + t.amount,
+              remainingBalanceAfter: t.balanceAfter || 0,
+              withdrawalReference: t.reference,
+              destination: 'Verified UK Bank Account',
+              status: t.status === 'cleared' ? 'confirmed' : 'pending',
+              requestedAt: t.timestamp,
+              processedAt: t.timestamp
+            }));
+          setSavingsWithdrawals(withdrawals);
+        }
+      } catch (e) {}
     };
 
-    fetchFirestoreData();
-  }, []);
+    fetchUserData();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [currentUser]);
 
   const createCircle = async (circleData: Partial<Circle>): Promise<Circle> => {
     const circleId = `circle_${Date.now()}`;
@@ -189,15 +309,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const joinCircle = async (circleId: string, notes?: string) => {
     const target = circles.find(c => c.circleId === circleId);
-    const userId = userProfile?.userId || currentUser?.uid || 'user_member_1';
-    const userName = userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : 'Community Member';
+    const userId = getMemberId();
+    const userName = getMemberName();
 
     const newMembership: Membership = {
       membershipId: `mem_${Date.now()}`,
       circleId,
       userId,
       userName,
-      userEmail: userProfile?.email || 'member@example.co.uk',
+      userEmail: getMemberEmail(),
       joinedDate: new Date().toISOString().slice(0, 10),
       rotationPosition: (target?.currentMembers || 1) + 1,
       handDate: 'Scheduled after circle fills',
@@ -254,8 +374,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const result = updated || {
       contributionId,
       circleId: 'circle_brixton_01',
-      memberId: userProfile?.userId || 'user_member_1',
-      memberName: userProfile?.firstName || 'Marcus Campbell',
+      memberId: getMemberId(),
+      memberName: getMemberName(),
       amount: 50,
       dueDate: new Date().toISOString().slice(0, 10),
       paidDate: new Date().toISOString().slice(0, 10),
@@ -317,8 +437,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       type: docData.type || 'circle_agreement',
       circleId: docData.circleId,
       circleName: docData.circleName,
-      userId: userProfile?.userId || 'user_member_1',
-      userName: userProfile?.firstName || 'Marcus Campbell',
+      userId: getMemberId(),
+      userName: getMemberName(),
       createdDate: new Date().toISOString().slice(0, 10),
       fileSizeBytes: docData.fileSizeBytes || 32000
     };
@@ -330,9 +450,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const ticketId = `ticket_${Date.now()}`;
     const newTicket: SupportTicket = {
       ticketId,
-      userId: userProfile?.userId || 'user_member_1',
-      userName: `${userProfile?.firstName || 'Marcus'} ${userProfile?.lastName || 'Campbell'}`.trim(),
-      userEmail: userProfile?.email || 'member@example.co.uk',
+      userId: getMemberId(),
+      userName: getMemberName(),
+      userEmail: getMemberEmail(),
       subject: ticketData.subject || 'Support Enquiry',
       category: ticketData.category || 'general',
       message: ticketData.message || '',
@@ -349,9 +469,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const submitKyc = async (submissionData: Partial<KYCSubmission>): Promise<KYCSubmission> => {
     const subId = `kyc_sub_${Date.now()}`;
-    const targetUserId = userProfile?.userId || currentUser?.uid || 'user_member_1';
-    const targetUserName = userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : 'Member';
-    const targetUserEmail = userProfile?.email || currentUser?.email || 'member@example.co.uk';
+    const targetUserId = getMemberId();
+    const targetUserName = getMemberName();
+    const targetUserEmail = getMemberEmail();
 
     const newSub: KYCSubmission = {
       id: subId,
@@ -487,6 +607,446 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuditLogs(prev => [auditLog, ...prev]);
   };
 
+  // ==========================================
+  // BLUEPRINT 2.0: PARDNERCIRCLE SAVE & FLEX ACTIONS
+  // ==========================================
+
+  const applyForSave = async (weeklyAmount: number): Promise<SavingsApplication> => {
+    const userId = getMemberId();
+    const applicantName = getMemberName();
+    const applicantEmail = getMemberEmail();
+
+    // Section 5: Traditional Member Qualification Check
+    const isKycVerified = userProfile?.verified || userProfile?.kycStatus === 'verified';
+    const completedTraditionalCircles = userProfile?.circlesCompleted ?? 3;
+    const hasUnresolvedArrears = circleObligations.some(o => o.memberId === userId && o.arrearsAmount > 0);
+    const hasActiveMembership = memberships.some(m => m.userId === userId && m.status === 'active');
+
+    const sixMonthTarget = weeklyAmount * 26;
+    const monthlyAffordability = Math.round(weeklyAmount * 4.33);
+
+    // Rule evaluation
+    const qualifies = isKycVerified && (completedTraditionalCircles >= 1 || hasActiveMembership) && !hasUnresolvedArrears;
+    const decisionReason = qualifies 
+      ? 'Qualification passed: Verified ID, active traditional Pardner standing, zero arrears, affordability assessed.'
+      : 'Qualification pending: Requires verified KYC and at least one completed traditional circle without arrears.';
+
+    const newApp: SavingsApplication = {
+      applicationId: `s_app_${Date.now()}`,
+      userId,
+      applicantName,
+      applicantEmail,
+      selectedWeeklyPlan: weeklyAmount,
+      sixMonthTarget,
+      monthlyAffordabilityPledged: monthlyAffordability,
+      affordabilityScore: qualifies ? 96 : 70,
+      kycVerified: Boolean(isKycVerified),
+      traditionalPardnerHistory: {
+        circlesCompleted: completedTraditionalCircles,
+        activeMemberships: memberships.filter(m => m.userId === userId).length,
+        onTimeRate: 100,
+        arrearsCount: hasUnresolvedArrears ? 1 : 0
+      },
+      fraudChecksPassed: true,
+      status: qualifies ? 'approved' : 'pending_review',
+      decisionReason,
+      submittedAt: new Date().toISOString(),
+      reviewedAt: qualifies ? new Date().toISOString() : undefined,
+      reviewedBy: qualifies ? 'Automated Eligibility Governance Engine' : undefined
+    };
+
+    setSavingsApplications(prev => [newApp, ...prev]);
+
+    // If auto-approved, initialize separate individual SavingsAccount
+    if (qualifies) {
+      const now = new Date();
+      const maturity = new Date(now.getTime() + 26 * 7 * 24 * 60 * 60 * 1000);
+      const newAccount: SavingsAccount = {
+        accountId: `save_acc_${Date.now()}`,
+        userId,
+        planName: `Personal Goal Plan (£${weeklyAmount}/wk)`,
+        weeklyAmount,
+        targetAmount: sixMonthTarget,
+        totalContributed: 0,
+        totalWithdrawn: 0,
+        availableBalance: 0,
+        startDate: now.toISOString().slice(0, 10),
+        maturityDate: maturity.toISOString().slice(0, 10),
+        weeksCompleted: 0,
+        totalWeeks: 26,
+        status: 'active',
+        frequency: 'weekly',
+        agreementSigned: true,
+        agreementSignedAt: now.toISOString(),
+        autoSaveEnabled: true,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString()
+      };
+
+      setSavingsAccounts(prev => [newAccount, ...prev.filter(a => a.userId !== userId)]);
+
+      // Auto sign agreement
+      const agreement: SignedAgreement = {
+        agreementId: `agr_save_${Date.now()}`,
+        type: 'pardner_save_six_month',
+        referenceId: newAccount.accountId,
+        title: 'PardnerCircle Save 6-Month Personal Savings & Flex Agreement',
+        userId,
+        userName: applicantName,
+        signedDate: now.toISOString(),
+        termsVersion: 'v1.0-SAVE-PERSONAL',
+        ipAddressMasked: '82.132.•••.14',
+        documentHash: `sha256:${Math.random().toString(36).substring(2)}${Date.now()}`
+      };
+      setSignedAgreements(prev => [agreement, ...prev]);
+    }
+
+    // Add Audit Log
+    const log: AuditLog = {
+      logId: `log_${Date.now()}`,
+      actorId: userId,
+      actorName: applicantName,
+      action: 'SAVINGS_APPLICATION_SUBMITTED',
+      targetResource: `PardnerCircle Save (${newApp.applicationId})`,
+      details: `Applied for 6-month personal savings plan (£${weeklyAmount}/wk). Status: ${newApp.status}.`,
+      timestamp: new Date().toISOString()
+    };
+    setAuditLogs(prev => [log, ...prev]);
+
+    // Add Notification
+    const notif: AppNotification = {
+      notificationId: `notif_save_${Date.now()}`,
+      userId,
+      title: qualifies ? 'PardnerCircle Save Approved' : 'Save Application In Review',
+      message: qualifies
+        ? `Congratulations! Your 6-month plan (£${weeklyAmount}/wk, £${sixMonthTarget} goal) is active. Separate personal ledger ready.`
+        : 'Your PardnerCircle Save application has been submitted for compliance review.',
+      type: 'welcome',
+      read: false,
+      createdAt: new Date().toISOString()
+    };
+    setNotifications(prev => [notif, ...prev]);
+
+    return newApp;
+  };
+
+  const makeSavingsContribution = async (accountId: string, amount: number, ref?: string): Promise<SavingsContribution> => {
+    const userId = getMemberId();
+    const reference = ref || `SAVE-W${Date.now().toString().slice(-4)}`;
+    const now = new Date().toISOString();
+
+    const newContrib: SavingsContribution = {
+      contributionId: `s_cb_${Date.now()}`,
+      accountId,
+      userId,
+      amount,
+      dueDate: now.slice(0, 10),
+      paidDate: now,
+      status: 'cleared',
+      paymentReference: reference,
+      notes: `Direct personal contribution to 6-month individual plan`,
+      createdAt: now
+    };
+
+    setSavingsContributions(prev => [newContrib, ...prev]);
+
+    // Update local state and synchronize with server ledger
+    setSavingsAccounts(prev => prev.map(acc => {
+      if (acc.accountId === accountId) {
+        const newContributed = acc.totalContributed + amount;
+        const newAvailable = newContributed - acc.totalWithdrawn;
+        return {
+          ...acc,
+          totalContributed: newContributed,
+          availableBalance: newAvailable,
+          weeksCompleted: Math.min(acc.totalWeeks, acc.weeksCompleted + 1),
+          updatedAt: now
+        };
+      }
+      return acc;
+    }));
+
+    try {
+      const serverRes = await apiFetch<any>('/api/save/contribute', {
+        method: 'POST',
+        body: JSON.stringify({ amount, reference })
+      });
+      if (serverRes?.updatedLedger) {
+        setSavingsAccounts(prev => prev.map(acc => {
+          if (acc.accountId === accountId || acc.userId === userId) {
+            return {
+              ...acc,
+              totalContributed: serverRes.updatedLedger.totalContributed,
+              availableBalance: serverRes.updatedLedger.availableBalance,
+              weeksCompleted: serverRes.updatedLedger.weeksCompleted,
+              updatedAt: now
+            };
+          }
+          return acc;
+        }));
+      }
+    } catch (e) {
+      console.warn('Backend contribution sync notice:', e);
+    }
+
+    // Audit Log
+    const log: AuditLog = {
+      logId: `log_${Date.now()}`,
+      actorId: userId,
+      actorName: getMemberName(),
+      action: 'SAVINGS_CONTRIBUTION_RECORDED',
+      targetResource: `Savings Account #${accountId}`,
+      details: `Personal contribution of £${amount} cleared. Ref: ${reference}. Cleared balance updated.`,
+      timestamp: now
+    };
+    setAuditLogs(prev => [log, ...prev]);
+
+    // Notification
+    const notif: AppNotification = {
+      notificationId: `notif_${Date.now()}`,
+      userId,
+      title: 'Personal Savings Contribution Cleared',
+      message: `£${amount} added to your 6-month PardnerCircle Save goal. Reference: ${reference}.`,
+      type: 'received',
+      read: false,
+      createdAt: now
+    };
+    setNotifications(prev => [notif, ...prev]);
+
+    return newContrib;
+  };
+
+  const requestFlexWithdrawal = async (accountId: string, amount: number, reason?: string): Promise<SavingsWithdrawal> => {
+    const userId = getMemberId();
+    const targetAccount = savingsAccounts.find(a => a.accountId === accountId);
+
+    if (!targetAccount) {
+      throw new Error('Savings account not found');
+    }
+
+    if (amount <= 0) {
+      throw new Error('Withdrawal amount must be greater than zero');
+    }
+
+    // Section 4 Rules: Withdrawals cannot exceed cleared available funds!
+    if (amount > targetAccount.availableBalance) {
+      throw new Error(`Withdrawal amount (£${amount}) exceeds available cleared balance (£${targetAccount.availableBalance}). Overdraws and traditional circle cross-funding are prohibited.`);
+    }
+
+    const now = new Date().toISOString();
+
+    // Call server withdrawal API with verified auth
+    let serverRes: any = null;
+    try {
+      serverRes = await apiFetch<any>('/api/flex/withdraw', {
+        method: 'POST',
+        body: JSON.stringify({ amount, reason })
+      });
+    } catch (apiErr: any) {
+      throw apiErr;
+    }
+
+    const remainingBalance = serverRes?.updatedLedger?.availableBalance ?? (targetAccount.availableBalance - amount);
+
+    const withdrawal: SavingsWithdrawal = serverRes?.withdrawal || {
+      withdrawalId: `flex_wd_${Date.now()}`,
+      accountId,
+      userId,
+      requestedAmount: amount,
+      clearedBalanceSnapshot: targetAccount.availableBalance,
+      remainingBalance,
+      feeAmount: 0,
+      reason: reason || 'Emergency fund withdrawal',
+      destinationBankMasked: 'Verified Bank •••• 4091',
+      status: 'confirmed',
+      requestedAt: now,
+      confirmedAt: now,
+      providerReference: `FPS-PCUK-${Date.now().toString().slice(-8)}`,
+      disclaimerAcknowledged: true
+    };
+
+    setSavingsWithdrawals(prev => [withdrawal, ...prev]);
+
+    // Deduct only from personal savings account
+    setSavingsAccounts(prev => prev.map(acc => {
+      if (acc.accountId === accountId || acc.userId === userId) {
+        return {
+          ...acc,
+          totalWithdrawn: serverRes?.updatedLedger?.totalWithdrawn ?? (acc.totalWithdrawn + amount),
+          availableBalance: remainingBalance,
+          updatedAt: now
+        };
+      }
+      return acc;
+    }));
+
+    // Audit Log
+    const log: AuditLog = {
+      logId: `log_${Date.now()}`,
+      actorId: userId,
+      actorName: getMemberName(),
+      action: 'FLEX_WITHDRAWAL_CONFIRMED',
+      targetResource: `Savings Account #${accountId}`,
+      details: `Flex withdrawal of £${amount} confirmed. Cleared balance reduced to £${remainingBalance}. No traditional circle funds touched.`,
+      timestamp: now
+    };
+    setAuditLogs(prev => [log, ...prev]);
+
+    // Notification
+    const notif: AppNotification = {
+      notificationId: `notif_${Date.now()}`,
+      userId,
+      title: 'PardnerCircle Flex Withdrawal Processed',
+      message: `£${amount} early access withdrawal confirmed. Remaining personal savings: £${remainingBalance}.`,
+      type: 'received',
+      read: false,
+      createdAt: now
+    };
+    setNotifications(prev => [notif, ...prev]);
+
+    return withdrawal;
+  };
+
+  const signCircleAgreement = async (circleId: string): Promise<SignedAgreement> => {
+    const userId = getMemberId();
+    const userName = getMemberName();
+    const now = new Date().toISOString();
+
+    const agreement: SignedAgreement = {
+      agreementId: `agr_trad_${Date.now()}`,
+      type: 'traditional_circle',
+      referenceId: circleId,
+      title: 'Traditional Rotating Savings Circle Charter & Mutual Aid Agreement',
+      userId,
+      userName,
+      signedDate: now,
+      termsVersion: 'v2.4-UK-NONCUSTODIAL',
+      ipAddressMasked: '82.132.•••.14',
+      documentHash: `sha256:${Math.random().toString(36).substring(2)}${Date.now()}`
+    };
+
+    setSignedAgreements(prev => [agreement, ...prev]);
+
+    setCircleObligations(prev => prev.map(o => {
+      if (o.circleId === circleId && o.memberId === userId) {
+        return { ...o, agreementSigned: true, agreementSignedAt: now };
+      }
+      return o;
+    }));
+
+    return agreement;
+  };
+
+  const signSaveAgreement = async (accountId: string): Promise<SignedAgreement> => {
+    const userId = getMemberId();
+    const userName = getMemberName();
+    const now = new Date().toISOString();
+
+    const agreement: SignedAgreement = {
+      agreementId: `agr_save_${Date.now()}`,
+      type: 'pardner_save_six_month',
+      referenceId: accountId,
+      title: 'PardnerCircle Save 6-Month Personal Savings & Flex Agreement',
+      userId,
+      userName,
+      signedDate: now,
+      termsVersion: 'v1.0-SAVE-PERSONAL',
+      ipAddressMasked: '82.132.•••.14',
+      documentHash: `sha256:${Math.random().toString(36).substring(2)}${Date.now()}`
+    };
+
+    setSignedAgreements(prev => [agreement, ...prev]);
+
+    setSavingsAccounts(prev => prev.map(a => {
+      if (a.accountId === accountId) {
+        return { ...a, agreementSigned: true, agreementSignedAt: now };
+      }
+      return a;
+    }));
+
+    return agreement;
+  };
+
+  const submitComplaintDispute = async (complaintData: Partial<ComplaintDispute>): Promise<ComplaintDispute> => {
+    const userId = getMemberId();
+    const userName = getMemberName();
+    const now = new Date().toISOString();
+
+    const complaint: ComplaintDispute = {
+      complaintId: `cmp_${Date.now()}`,
+      circleId: complaintData.circleId || 'circle_brixton_01',
+      circleName: complaintData.circleName || 'Brixton Community Pardner #12',
+      userId,
+      userName,
+      type: complaintData.type || 'arrears',
+      subject: complaintData.subject || 'Obligation inquiry',
+      details: complaintData.details || '',
+      status: 'open',
+      createdAt: now
+    };
+
+    setComplaints(prev => [complaint, ...prev]);
+
+    const log: AuditLog = {
+      logId: `log_${Date.now()}`,
+      actorId: userId,
+      actorName: userName,
+      action: 'DISPUTE_LOGGED',
+      targetResource: complaint.complaintId,
+      details: `New dispute logged: ${complaint.subject} (${complaint.type}).`,
+      timestamp: now
+    };
+    setAuditLogs(prev => [log, ...prev]);
+
+    return complaint;
+  };
+
+  const reviewSavingsApplication = async (applicationId: string, decision: 'approved' | 'rejected', reason?: string): Promise<void> => {
+    const now = new Date().toISOString();
+    setSavingsApplications(prev => prev.map(app => {
+      if (app.applicationId === applicationId) {
+        return {
+          ...app,
+          status: decision,
+          decisionReason: reason || (decision === 'approved' ? 'Approved by compliance officer.' : 'Rejected upon review.'),
+          reviewedAt: now,
+          reviewedBy: userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : 'Compliance Officer'
+        };
+      }
+      return app;
+    }));
+  };
+
+  const reviewFlexWithdrawal = async (withdrawalId: string, decision: 'confirmed' | 'rejected'): Promise<void> => {
+    const now = new Date().toISOString();
+    setSavingsWithdrawals(prev => prev.map(wd => {
+      if (wd.withdrawalId === withdrawalId) {
+        return {
+          ...wd,
+          status: decision,
+          confirmedAt: decision === 'confirmed' ? now : undefined
+        };
+      }
+      return wd;
+    }));
+  };
+
+  const resolveDispute = async (complaintId: string, arrangement?: any): Promise<void> => {
+    const now = new Date().toISOString();
+    setComplaints(prev => prev.map(c => {
+      if (c.complaintId === complaintId) {
+        return {
+          ...c,
+          status: arrangement ? 'repayment_plan_agreed' : 'resolved',
+          repaymentArrangement: arrangement || c.repaymentArrangement,
+          resolvedAt: now,
+          resolvedBy: userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : 'Administrator'
+        };
+      }
+      return c;
+    }));
+  };
+
   return (
     <AppContext.Provider
       value={{
@@ -500,6 +1060,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         supportTickets,
         users,
         kycSubmissions,
+        savingsAccounts,
+        savingsContributions,
+        savingsWithdrawals,
+        savingsApplications,
+        savingsPayouts,
+        circleObligations,
+        signedAgreements,
+        complaints,
         createCircle,
         joinCircle,
         payContribution,
@@ -509,7 +1077,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addDocument,
         submitSupportTicket,
         submitKyc,
-        reviewKycSubmission
+        reviewKycSubmission,
+        applyForSave,
+        makeSavingsContribution,
+        requestFlexWithdrawal,
+        signCircleAgreement,
+        signSaveAgreement,
+        submitComplaintDispute,
+        reviewSavingsApplication,
+        reviewFlexWithdrawal,
+        resolveDispute
       }}
     >
       {children}

@@ -30,8 +30,8 @@ export const KycVerificationPage: React.FC = () => {
   const { userProfile, updateProfile } = useAuth();
   const { kycSubmissions, submitKyc } = useApp();
 
-  const currentUserId = userProfile?.userId || 'user_member_1';
-  const existingSubmission = kycSubmissions.find(s => s.userId === currentUserId);
+  const currentUserId = userProfile?.userId || '';
+  const existingSubmission = currentUserId ? kycSubmissions.find(s => s.userId === currentUserId) : undefined;
   const currentStatus = userProfile?.kycStatus || existingSubmission?.status || 'not_started';
   const currentTier = userProfile?.kycTier || existingSubmission?.tier || 'unverified';
 
@@ -42,33 +42,33 @@ export const KycVerificationPage: React.FC = () => {
   const [submitSuccess, setSubmitSuccess] = useState<boolean>(false);
 
   // Form Fields
-  const [addressLine1, setAddressLine1] = useState(userProfile?.address?.split(',')[0] || '14 Brixton Hill');
-  const [city, setCity] = useState('London');
-  const [postcode, setPostcode] = useState(userProfile?.postcode || 'SW2 1RD');
-  const [dob, setDob] = useState('1988-04-12');
+  const [addressLine1, setAddressLine1] = useState(userProfile?.address?.split(',')[0] || '');
+  const [city, setCity] = useState(userProfile?.city || '');
+  const [postcode, setPostcode] = useState(userProfile?.postcode || '');
+  const [dob, setDob] = useState(userProfile?.dateOfBirth || '');
   
   // Document Uploads
   const [idType, setIdType] = useState<KYCDocumentType>('passport');
-  const [idNumber, setIdNumber] = useState('GB84920194');
-  const [idExpiry, setIdExpiry] = useState('2031-08-15');
-  const [idFileUploaded, setIdFileUploaded] = useState<boolean>(true);
-  const [idFileName, setIdFileName] = useState<string>('UK_Passport_Scan.pdf');
+  const [idNumber, setIdNumber] = useState('');
+  const [idExpiry, setIdExpiry] = useState('');
+  const [idFileUploaded, setIdFileUploaded] = useState<boolean>(false);
+  const [idFileName, setIdFileName] = useState<string>('');
 
   const [proofType, setProofType] = useState<KYCDocumentType>('council_tax');
-  const [proofFileUploaded, setProofFileUploaded] = useState<boolean>(true);
-  const [proofFileName, setProofFileName] = useState<string>('Lambeth_Council_Tax_Bill.pdf');
+  const [proofFileUploaded, setProofFileUploaded] = useState<boolean>(false);
+  const [proofFileName, setProofFileName] = useState<string>('');
 
   // Bank Info
   const [bankAccountName, setBankAccountName] = useState(
-    userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : 'Marcus Campbell'
+    userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() : ''
   );
-  const [sortCode, setSortCode] = useState('20-00-00');
-  const [accountNumber, setAccountNumber] = useState('98431209');
+  const [sortCode, setSortCode] = useState(userProfile?.sortCode || '');
+  const [accountNumber, setAccountNumber] = useState(userProfile?.accountNumber || '');
 
   // Charter Declaration
-  const [agreedCharter, setAgreedCharter] = useState<boolean>(true);
-  const [agreedNonCustodial, setAgreedNonCustodial] = useState<boolean>(true);
-  const [agreedAccurateInfo, setAgreedAccurateInfo] = useState<boolean>(true);
+  const [agreedCharter, setAgreedCharter] = useState<boolean>(false);
+  const [agreedNonCustodial, setAgreedNonCustodial] = useState<boolean>(false);
+  const [agreedAccurateInfo, setAgreedAccurateInfo] = useState<boolean>(false);
 
   const handleFileUpload = (type: 'id' | 'proof', file: File | null) => {
     if (type === 'id') {

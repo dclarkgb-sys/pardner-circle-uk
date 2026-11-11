@@ -2,10 +2,10 @@ import { Circle, UserProfile, Membership, Contribution, Payout, AppNotification,
 
 export const SAMPLE_USERS: UserProfile[] = [
   {
-    userId: 'user_member_1',
-    firstName: 'Marcus',
-    lastName: 'Campbell',
-    email: 'marcus.campbell@example.co.uk',
+    userId: 'user_sample_trevor',
+    firstName: 'Trevor',
+    lastName: 'Bailey',
+    email: 'trevor.bailey@example.co.uk',
     phone: '+44 7700 900123',
     address: '14 Brixton Hill, London, SW2 1RD',
     postcode: 'SW2 1RD',
@@ -23,7 +23,7 @@ export const SAMPLE_USERS: UserProfile[] = [
     userId: 'user_admin_1',
     firstName: 'Aisha',
     lastName: 'Okonkwo',
-    email: 'aisha.admin@pardnercircle.uk',
+    email: 'admin@pardnercircleuk.com',
     phone: '+44 7700 900456',
     address: '88 High Street, Birmingham, B1 1AA',
     postcode: 'B1 1AA',
@@ -98,9 +98,9 @@ export const SAMPLE_USERS: UserProfile[] = [
 export const SAMPLE_KYC_SUBMISSIONS: KYCSubmission[] = [
   {
     id: 'kyc_sub_101',
-    userId: 'user_member_1',
-    userName: 'Marcus Campbell',
-    userEmail: 'marcus.campbell@example.co.uk',
+    userId: 'user_sample_trevor',
+    userName: 'Trevor Bailey',
+    userEmail: 'trevor.bailey@example.co.uk',
     status: 'verified',
     tier: 'tier2_verified',
     idType: 'passport',
@@ -121,7 +121,7 @@ export const SAMPLE_KYC_SUBMISSIONS: KYCSubmission[] = [
     documents: [
       {
         id: 'doc_kyc_01',
-        name: 'UK_Passport_Marcus_Campbell.pdf',
+        name: 'UK_Passport_Trevor_Bailey.pdf',
         category: 'identity_doc',
         documentType: 'passport',
         fileSize: '2.4 MB',
@@ -319,9 +319,9 @@ export const SAMPLE_MEMBERSHIPS: Membership[] = [
   {
     membershipId: 'mem_1',
     circleId: 'circle_brixton_01',
-    userId: 'user_member_1',
-    userName: 'Marcus Campbell',
-    userEmail: 'marcus.campbell@example.co.uk',
+    userId: 'user_sample_trevor',
+    userName: 'Trevor Bailey',
+    userEmail: 'trevor.bailey@example.co.uk',
     joinedDate: '2025-12-20',
     rotationPosition: 3,
     handDate: '2026-03-01',
@@ -332,7 +332,7 @@ export const SAMPLE_MEMBERSHIPS: Membership[] = [
     circleId: 'circle_brixton_01',
     userId: 'user_admin_1',
     userName: 'Aisha Okonkwo',
-    userEmail: 'aisha.admin@pardnercircle.uk',
+    userEmail: 'admin@pardnercircleuk.com',
     joinedDate: '2025-12-15',
     rotationPosition: 1,
     handDate: '2026-01-01',
@@ -352,9 +352,9 @@ export const SAMPLE_MEMBERSHIPS: Membership[] = [
   {
     membershipId: 'mem_4',
     circleId: 'circle_birmingham_02',
-    userId: 'user_member_1',
-    userName: 'Marcus Campbell',
-    userEmail: 'marcus.campbell@example.co.uk',
+    userId: 'user_sample_trevor',
+    userName: 'Trevor Bailey',
+    userEmail: 'trevor.bailey@example.co.uk',
     joinedDate: '2026-02-15',
     rotationPosition: 5,
     handDate: '2026-05-01',
@@ -366,8 +366,8 @@ export const SAMPLE_CONTRIBUTIONS: Contribution[] = [
   {
     contributionId: 'cnt_101',
     circleId: 'circle_brixton_01',
-    memberId: 'user_member_1',
-    memberName: 'Marcus Campbell',
+    memberId: 'user_sample_trevor',
+    memberName: 'Trevor Bailey',
     amount: 200,
     dueDate: '2026-07-01',
     paidDate: '2026-06-28',
@@ -378,8 +378,8 @@ export const SAMPLE_CONTRIBUTIONS: Contribution[] = [
   {
     contributionId: 'cnt_102',
     circleId: 'circle_brixton_01',
-    memberId: 'user_member_1',
-    memberName: 'Marcus Campbell',
+    memberId: 'user_sample_trevor',
+    memberName: 'Trevor Bailey',
     amount: 200,
     dueDate: '2026-08-01',
     paidDate: '2026-07-31',
@@ -390,8 +390,8 @@ export const SAMPLE_CONTRIBUTIONS: Contribution[] = [
   {
     contributionId: 'cnt_103',
     circleId: 'circle_brixton_01',
-    memberId: 'user_member_1',
-    memberName: 'Marcus Campbell',
+    memberId: 'user_sample_trevor',
+    memberName: 'Trevor Bailey',
     amount: 200,
     dueDate: '2026-09-01',
     status: 'pending',
@@ -467,8 +467,8 @@ export const SAMPLE_PAYOUTS: Payout[] = [
   {
     payoutId: 'pay_003',
     circleId: 'circle_brixton_01',
-    memberId: 'user_member_1',
-    memberName: 'Marcus Campbell',
+    memberId: 'user_sample_trevor',
+    memberName: 'Trevor Bailey',
     scheduledDate: '2026-03-01',
     completedDate: '2026-03-01',
     amount: 1600,
@@ -488,7 +488,7 @@ export const SAMPLE_PAYOUTS: Payout[] = [
 export const SAMPLE_NOTIFICATIONS: AppNotification[] = [
   {
     notificationId: 'notif_1',
-    userId: 'user_member_1',
+    userId: 'user_sample_trevor',
     title: 'Upcoming Contribution Due',
     message: 'Your monthly contribution of £200 for Brixton Trusted Community Pardner is due on 1st August 2026.',
     type: 'reminder',
@@ -497,7 +497,7 @@ export const SAMPLE_NOTIFICATIONS: AppNotification[] = [
   },
   {
     notificationId: 'notif_2',
-    userId: 'user_member_1',
+    userId: 'user_sample_trevor',
     title: 'Payment Received & Verified',
     message: 'Aisha Okonkwo has verified your £200 payment for July.',
     type: 'received',
@@ -506,7 +506,7 @@ export const SAMPLE_NOTIFICATIONS: AppNotification[] = [
   },
   {
     notificationId: 'notif_3',
-    userId: 'user_member_1',
+    userId: 'user_sample_trevor',
     title: 'Circle Announcement',
     message: 'Next circle review meeting scheduled for Sunday 10th August at 4 PM via Zoom.',
     type: 'announcement',
@@ -515,7 +515,7 @@ export const SAMPLE_NOTIFICATIONS: AppNotification[] = [
   },
   {
     notificationId: 'notif_4',
-    userId: 'user_member_1',
+    userId: 'user_sample_trevor',
     title: 'Welcome to Pardner Circle UK',
     message: 'Your profile has been verified. Welcome to our community savings platform!',
     type: 'welcome',
@@ -531,7 +531,7 @@ export const SAMPLE_AUDIT_LOGS: AuditLog[] = [
     actorName: 'Aisha Okonkwo',
     action: 'RECORD_CONTRIBUTION',
     targetResource: 'Contribution #cnt_102',
-    details: 'Verified payment of £200 from Marcus Campbell with reference BANK-REF-99210.',
+    details: 'Verified payment of £200 from Trevor Bailey with reference BANK-REF-99210.',
     timestamp: '2026-01-31T16:20:00Z'
   },
   {
@@ -540,7 +540,7 @@ export const SAMPLE_AUDIT_LOGS: AuditLog[] = [
     actorName: 'Aisha Okonkwo',
     action: 'MARK_PAYOUT_COMPLETED',
     targetResource: 'Payout #pay_003',
-    details: 'Disbursed hand payout of £1,600 to Marcus Campbell for March rotation.',
+    details: 'Disbursed hand payout of £1,600 to Trevor Bailey for March rotation.',
     timestamp: '2026-03-01T12:00:00Z'
   },
   {
@@ -557,9 +557,9 @@ export const SAMPLE_AUDIT_LOGS: AuditLog[] = [
 export const SAMPLE_SUPPORT_TICKETS: SupportTicket[] = [
   {
     ticketId: 'tkt_001',
-    userId: 'user_member_1',
-    userName: 'Marcus Campbell',
-    userEmail: 'marcus.campbell@example.co.uk',
+    userId: 'user_sample_trevor',
+    userName: 'Trevor Bailey',
+    userEmail: 'trevor.bailey@example.co.uk',
     subject: 'Request to update phone number for SMS reminders',
     category: 'Account',
     message: 'Hello, please update my primary contact phone number to +44 7700 900123. Thank you!',
@@ -578,3 +578,286 @@ export const SAMPLE_SUPPORT_TICKETS: SupportTicket[] = [
     createdAt: '2026-07-22T15:10:00Z'
   }
 ];
+
+// ==========================================
+// PARDNERCIRCLE UK 2.0 SAMPLE DATA
+// ==========================================
+
+import { 
+  SavingsAccount, 
+  SavingsContribution, 
+  SavingsWithdrawal, 
+  SavingsApplication, 
+  SavingsPayout, 
+  CircleObligation, 
+  SignedAgreement, 
+  ComplaintDispute 
+} from '../types';
+
+export const SAMPLE_SAVINGS_ACCOUNTS: SavingsAccount[] = [
+  {
+    accountId: 'save_acc_001',
+    userId: 'user_sample_trevor', // Trevor Bailey
+    planName: 'Builder Goal Plan (£50/wk)',
+    weeklyAmount: 50,
+    targetAmount: 1300,
+    totalContributed: 600, // 12 weeks saved
+    totalWithdrawn: 150, // 1 Flex emergency withdrawal
+    availableBalance: 450, // Cleared remaining savings (£600 - £150)
+    startDate: '2026-05-01',
+    maturityDate: '2026-11-01',
+    weeksCompleted: 12,
+    totalWeeks: 26,
+    status: 'active',
+    frequency: 'weekly',
+    agreementSigned: true,
+    agreementSignedAt: '2026-05-01T10:00:00Z',
+    autoSaveEnabled: true,
+    createdAt: '2026-05-01T10:00:00Z',
+    updatedAt: '2026-08-20T14:00:00Z'
+  },
+  {
+    accountId: 'save_acc_002',
+    userId: 'user_member_3', // Grace Taylor
+    planName: 'Starter Savings Plan (£20/wk)',
+    weeklyAmount: 20,
+    targetAmount: 520,
+    totalContributed: 240,
+    totalWithdrawn: 0,
+    availableBalance: 240,
+    startDate: '2026-06-01',
+    maturityDate: '2026-12-01',
+    weeksCompleted: 12,
+    totalWeeks: 26,
+    status: 'active',
+    frequency: 'weekly',
+    agreementSigned: true,
+    agreementSignedAt: '2026-06-01T09:00:00Z',
+    autoSaveEnabled: true,
+    createdAt: '2026-06-01T09:00:00Z',
+    updatedAt: '2026-08-15T11:00:00Z'
+  }
+];
+
+export const SAMPLE_SAVINGS_CONTRIBUTIONS: SavingsContribution[] = [
+  {
+    contributionId: 's_cb_001',
+    accountId: 'save_acc_001',
+    userId: 'user_sample_trevor',
+    amount: 50,
+    dueDate: '2026-08-14',
+    paidDate: '2026-08-14T08:30:00Z',
+    status: 'cleared',
+    paymentReference: 'SAVE-W12-00192',
+    notes: 'Personal savings contribution week 12',
+    createdAt: '2026-08-14T08:30:00Z'
+  },
+  {
+    contributionId: 's_cb_002',
+    accountId: 'save_acc_001',
+    userId: 'user_sample_trevor',
+    amount: 50,
+    dueDate: '2026-08-07',
+    paidDate: '2026-08-07T09:15:00Z',
+    status: 'cleared',
+    paymentReference: 'SAVE-W11-00181',
+    notes: 'Personal savings contribution week 11',
+    createdAt: '2026-08-07T09:15:00Z'
+  },
+  {
+    contributionId: 's_cb_003',
+    accountId: 'save_acc_001',
+    userId: 'user_sample_trevor',
+    amount: 50,
+    dueDate: '2026-07-31',
+    paidDate: '2026-07-31T10:00:00Z',
+    status: 'cleared',
+    paymentReference: 'SAVE-W10-00170',
+    notes: 'Personal savings contribution week 10',
+    createdAt: '2026-07-31T10:00:00Z'
+  }
+];
+
+export const SAMPLE_SAVINGS_WITHDRAWALS: SavingsWithdrawal[] = [
+  {
+    withdrawalId: 'flex_wd_001',
+    accountId: 'save_acc_001',
+    userId: 'user_sample_trevor',
+    requestedAmount: 150,
+    clearedBalanceSnapshot: 600,
+    remainingBalance: 450,
+    feeAmount: 0,
+    reason: 'Vehicle repair emergency',
+    destinationBankMasked: 'Barclays •••• 4091',
+    status: 'confirmed',
+    requestedAt: '2026-08-18T11:20:00Z',
+    confirmedAt: '2026-08-18T11:21:45Z',
+    providerReference: 'FLEX-STRIPE-PO-99120',
+    disclaimerAcknowledged: true
+  }
+];
+
+export const SAMPLE_SAVINGS_APPLICATIONS: SavingsApplication[] = [
+  {
+    applicationId: 's_app_001',
+    userId: 'user_sample_trevor',
+    applicantName: 'Trevor Bailey',
+    applicantEmail: 'trevor.bailey@example.co.uk',
+    selectedWeeklyPlan: 50,
+    sixMonthTarget: 1300,
+    monthlyAffordabilityPledged: 200,
+    affordabilityScore: 95,
+    kycVerified: true,
+    traditionalPardnerHistory: {
+      circlesCompleted: 3,
+      activeMemberships: 1,
+      onTimeRate: 100,
+      arrearsCount: 0
+    },
+    fraudChecksPassed: true,
+    status: 'approved',
+    decisionReason: 'Verified identity, 3 completed traditional circles with 100% on-time record, zero arrears.',
+    submittedAt: '2026-04-28T14:00:00Z',
+    reviewedAt: '2026-04-29T10:30:00Z',
+    reviewedBy: 'Compliance Governance Engine'
+  },
+  {
+    applicationId: 's_app_002',
+    userId: 'user_member_2', // Kofi Mensa
+    applicantName: 'Kofi Mensa',
+    applicantEmail: 'kofi.m@example.co.uk',
+    selectedWeeklyPlan: 30,
+    sixMonthTarget: 780,
+    monthlyAffordabilityPledged: 120,
+    affordabilityScore: 82,
+    kycVerified: false, // KYC in review
+    traditionalPardnerHistory: {
+      circlesCompleted: 0, // Has not finished 1 traditional circle yet
+      activeMemberships: 1,
+      onTimeRate: 90,
+      arrearsCount: 1
+    },
+    fraudChecksPassed: true,
+    status: 'pending_review',
+    decisionReason: 'Prerequisite check pending: requires Tier 2 KYC verification and 1 completed traditional circle without arrears.',
+    submittedAt: '2026-08-20T16:45:00Z'
+  }
+];
+
+export const SAMPLE_SAVINGS_PAYOUTS: SavingsPayout[] = [
+  {
+    payoutId: 's_po_001',
+    accountId: 'save_acc_001',
+    userId: 'user_sample_trevor',
+    maturityDate: '2026-11-01',
+    finalAmount: 1150, // projected remaining assuming continued payments
+    status: 'scheduled',
+    payoutMethod: 'bank_transfer'
+  }
+];
+
+export const SAMPLE_CIRCLE_OBLIGATIONS: CircleObligation[] = [
+  {
+    obligationId: 'ob_001',
+    circleId: 'circle_brixton_01',
+    circleName: 'Brixton Community Pardner #12',
+    memberId: 'user_sample_trevor',
+    memberName: 'Trevor Bailey',
+    totalPledged: 2000,
+    totalPaid: 1250,
+    arrearsAmount: 0,
+    missedPaymentsCount: 0,
+    payoutReceived: false,
+    postPayoutObligationRemaining: 750,
+    agreementSigned: true,
+    agreementSignedAt: '2026-01-15T10:00:00Z',
+    status: 'good_standing'
+  },
+  {
+    obligationId: 'ob_002',
+    circleId: 'circle_brixton_01',
+    circleName: 'Brixton Community Pardner #12',
+    memberId: 'user_member_3',
+    memberName: 'Grace Taylor',
+    totalPledged: 2000,
+    totalPaid: 2000,
+    arrearsAmount: 0,
+    missedPaymentsCount: 0,
+    payoutReceived: true,
+    payoutAmountReceived: 2000,
+    payoutDateReceived: '2026-03-01',
+    postPayoutObligationRemaining: 0,
+    agreementSigned: true,
+    agreementSignedAt: '2026-01-15T11:00:00Z',
+    status: 'completed'
+  },
+  {
+    obligationId: 'ob_003',
+    circleId: 'circle_bham_01',
+    circleName: 'Birmingham Small Biz Builders',
+    memberId: 'user_member_2',
+    memberName: 'Kofi Mensa',
+    totalPledged: 1500,
+    totalPaid: 1000,
+    arrearsAmount: 100,
+    missedPaymentsCount: 1,
+    payoutReceived: false,
+    postPayoutObligationRemaining: 500,
+    agreementSigned: true,
+    agreementSignedAt: '2026-02-01T12:00:00Z',
+    status: 'in_arrears',
+    disputeNotes: 'Missed July contribution. Repayment plan agreed for 2 split payments.',
+    repaymentPlanActive: true
+  }
+];
+
+export const SAMPLE_SIGNED_AGREEMENTS: SignedAgreement[] = [
+  {
+    agreementId: 'agr_trad_001',
+    type: 'traditional_circle',
+    referenceId: 'circle_brixton_01',
+    title: 'Traditional Rotating Savings Circle Charter & Mutual Aid Agreement',
+    userId: 'user_sample_trevor',
+    userName: 'Trevor Bailey',
+    signedDate: '2026-01-15T10:00:00Z',
+    termsVersion: 'v2.4-UK-NONCUSTODIAL',
+    ipAddressMasked: '82.132.•••.14',
+    documentHash: 'sha256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069'
+  },
+  {
+    agreementId: 'agr_save_001',
+    type: 'pardner_save_six_month',
+    referenceId: 'save_acc_001',
+    title: 'PardnerCircle Save 6-Month Personal Savings & Flex Early Access Agreement',
+    userId: 'user_sample_trevor',
+    userName: 'Trevor Bailey',
+    signedDate: '2026-05-01T10:00:00Z',
+    termsVersion: 'v1.0-SAVE-PERSONAL',
+    ipAddressMasked: '82.132.•••.14',
+    documentHash: 'sha256:4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a'
+  }
+];
+
+export const SAMPLE_COMPLAINTS: ComplaintDispute[] = [
+  {
+    complaintId: 'cmp_001',
+    circleId: 'circle_bham_01',
+    circleName: 'Birmingham Small Biz Builders',
+    userId: 'user_member_2',
+    userName: 'Kofi Mensa',
+    type: 'arrears',
+    subject: 'Temporary Arrears & Payment Plan Request',
+    details: 'Member experienced delay in business invoicing. Requested split repayment of £50 across August and September cycles.',
+    status: 'repayment_plan_agreed',
+    repaymentArrangement: {
+      monthlyRepayment: 50,
+      startDate: '2026-08-01',
+      targetEndDate: '2026-09-30',
+      totalAmountOwed: 100
+    },
+    createdAt: '2026-07-28T14:20:00Z',
+    resolvedAt: '2026-07-29T09:00:00Z',
+    resolvedBy: 'Aisha Okonkwo (Circle Admin)'
+  }
+];
+
