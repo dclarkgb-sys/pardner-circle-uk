@@ -3,22 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { MemberDashboard } from '../../src/components/member/MemberDashboard';
 import { Navbar } from '../../src/components/common/Navbar';
 import { Footer } from '../../src/components/common/Footer';
-import {
-  SAMPLE_CIRCLES,
-  SAMPLE_MEMBERSHIPS,
-  SAMPLE_CONTRIBUTIONS,
-  SAMPLE_PAYOUTS,
-  SAMPLE_NOTIFICATIONS
-} from '../../src/lib/sampleData';
 import { DEFAULT_VAULT_DOCUMENTS } from '../../src/components/trust/DocumentVault';
+import { useApp } from '../../src/context/AppContext';
 
 export default function MemberDashboardPage() {
   const navigate = useNavigate();
-  const [circles] = useState(SAMPLE_CIRCLES);
-  const [memberships] = useState(SAMPLE_MEMBERSHIPS);
-  const [contributions, setContributions] = useState(SAMPLE_CONTRIBUTIONS);
-  const [payouts] = useState(SAMPLE_PAYOUTS);
-  const [notifications] = useState(SAMPLE_NOTIFICATIONS);
+  const { circles, memberships, contributions, payouts, notifications, payContribution } = useApp();
   const [vaultDocuments] = useState(DEFAULT_VAULT_DOCUMENTS);
 
   return (
@@ -43,14 +33,14 @@ export default function MemberDashboardPage() {
           notifications={notifications}
           vaultDocuments={vaultDocuments}
           isSubscribed={true}
-          nextBillingDate="3rd September 2026"
+          nextBillingDate=""
           onUpgradeClick={() => {}}
           onManageBillingClick={() => {}}
           onLockFeatureClick={() => {}}
           onOpenCircleDetails={(circle) => navigate(`/circle/${circle.circleId}`)}
           onJoinRequest={() => {}}
-          onRecordPayment={(id, amount, ref) => {
-            setContributions(prev => prev.map(c => c.contributionId === id ? { ...c, status: 'paid', paymentReference: ref } : c));
+          onRecordPayment={(id, _amount, ref) => {
+            void payContribution(id, 'bank_transfer', ref);
           }}
         />
       </main>

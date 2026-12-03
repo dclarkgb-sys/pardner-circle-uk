@@ -12,16 +12,6 @@ import {
   Message,
   UserProfile 
 } from './types';
-import { 
-  SAMPLE_CIRCLES, 
-  SAMPLE_MEMBERSHIPS, 
-  SAMPLE_CONTRIBUTIONS, 
-  SAMPLE_PAYOUTS, 
-  SAMPLE_NOTIFICATIONS, 
-  SAMPLE_AUDIT_LOGS, 
-  SAMPLE_SUPPORT_TICKETS,
-  SAMPLE_USERS 
-} from './lib/sampleData';
 
 import { 
   sendAnnouncementEmailNotification, 
@@ -92,38 +82,19 @@ function MainContent() {
   });
   const [upgradeModalOpen, setUpgradeModalOpen] = useState<boolean>(false);
 
-  // Application Collections State
-  const [circles, setCircles] = useState<Circle[]>(SAMPLE_CIRCLES);
-  const [memberships, setMemberships] = useState<Membership[]>(SAMPLE_MEMBERSHIPS);
-  const [contributions, setContributions] = useState<Contribution[]>(SAMPLE_CONTRIBUTIONS);
-  const [payouts, setPayouts] = useState<Payout[]>(SAMPLE_PAYOUTS);
-  const [notifications, setNotifications] = useState<AppNotification[]>(SAMPLE_NOTIFICATIONS);
+  // Application Collections State (authenticated user & Firestore backed)
+  const [circles, setCircles] = useState<Circle[]>([]);
+  const [memberships, setMemberships] = useState<Membership[]>([]);
+  const [contributions, setContributions] = useState<Contribution[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [vaultDocuments, setVaultDocuments] = useState<DocumentVaultItem[]>(DEFAULT_VAULT_DOCUMENTS);
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(SAMPLE_AUDIT_LOGS);
-  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>(SAMPLE_SUPPORT_TICKETS);
-  const [users, setUsers] = useState<UserProfile[]>(SAMPLE_USERS);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  const [users, setUsers] = useState<UserProfile[]>([]);
   const [selectedCircle, setSelectedCircle] = useState<Circle | null>(null);
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      messageId: 'msg_1',
-      circleId: 'circle_brixton_01',
-      senderId: 'user_admin_1',
-      senderName: 'Aisha Okonkwo',
-      content: 'Welcome to the August rotation period everyone! Please ensure payments are logged by the 1st.',
-      type: 'announcement',
-      createdAt: '2026-07-20T10:00:00Z'
-    },
-    {
-      messageId: 'msg_2',
-      circleId: 'circle_brixton_01',
-      senderId: 'user_member_trevor',
-      senderName: 'Trevor Bailey',
-      content: 'Thanks Aisha! Sent my contribution via direct bank transfer.',
-      type: 'chat',
-      createdAt: '2026-07-21T14:20:00Z'
-    }
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
 
   // Handle role navigation switches
   useEffect(() => {
@@ -338,11 +309,12 @@ function MainContent() {
   };
 
   const handleSendAnnouncement = async (circleId: string, title: string, message: string) => {
+    const authUid = userProfile?.userId || currentUser?.uid || '';
     const msg: Message = {
       messageId: `msg_${Date.now()}`,
       circleId,
-      senderId: userProfile?.userId || 'user_admin_1',
-      senderName: `${userProfile?.firstName || 'Aisha'} ${userProfile?.lastName || 'Okonkwo'}`,
+      senderId: authUid,
+      senderName: userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'Circle Organiser' : 'Circle Organiser',
       content: `[ANNOUNCEMENT: ${title}] ${message}`,
       type: 'announcement',
       createdAt: new Date().toISOString()

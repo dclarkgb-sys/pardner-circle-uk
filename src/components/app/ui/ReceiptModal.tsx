@@ -1,6 +1,7 @@
 import React from 'react';
-import { X, Download, Printer, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { X, Printer, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../../common/Logo';
+import { formatDisplayDate } from '../../../utils/dateUtils';
 
 interface ReceiptModalProps {
   isOpen: boolean;
@@ -10,7 +11,7 @@ interface ReceiptModalProps {
     circleName: string;
     memberName: string;
     amount: number;
-    date: string;
+    date?: string | null;
     reference: string;
     status: string;
     rotationPosition?: number;
@@ -50,7 +51,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
           <div className="text-center py-2 space-y-1">
             <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Amount Paid</span>
-            <div className="text-4xl font-extrabold text-slate-900">£{receiptData.amount}.00</div>
+            <div className="text-4xl font-extrabold text-slate-900">£{Number(receiptData.amount || 0)}.00</div>
             <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
               Payment Confirmed
@@ -68,7 +69,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500 font-medium">Payment Date:</span>
-              <span className="font-semibold text-slate-800">{receiptData.date}</span>
+              <span className="font-semibold text-slate-800">{formatDisplayDate(receiptData.date)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500 font-medium">Bank Reference:</span>

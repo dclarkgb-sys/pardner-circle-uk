@@ -1,21 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminDashboard } from '../../src/components/admin/AdminDashboard';
 import { Navbar } from '../../src/components/common/Navbar';
 import { Footer } from '../../src/components/common/Footer';
-import {
-  SAMPLE_CIRCLES,
-  SAMPLE_MEMBERSHIPS,
-  SAMPLE_CONTRIBUTIONS,
-  SAMPLE_PAYOUTS
-} from '../../src/lib/sampleData';
+import { useApp } from '../../src/context/AppContext';
 
 export default function OrganiserAdminPage() {
   const navigate = useNavigate();
-  const [circles, setCircles] = useState(SAMPLE_CIRCLES);
-  const [memberships, setMemberships] = useState(SAMPLE_MEMBERSHIPS);
-  const [contributions, setContributions] = useState(SAMPLE_CONTRIBUTIONS);
-  const [payouts, setPayouts] = useState(SAMPLE_PAYOUTS);
+  const {
+    circles,
+    memberships,
+    contributions,
+    payouts,
+    createCircle,
+    payContribution,
+    markPayoutDisbursed,
+  } = useApp();
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
@@ -36,22 +36,14 @@ export default function OrganiserAdminPage() {
           memberships={memberships}
           contributions={contributions}
           payouts={payouts}
-          onCreateCircle={(c) => setCircles(prev => [c as any, ...prev])}
-          onApproveMember={(circleId, userId) => {
-            setMemberships(prev => prev.map(m => m.circleId === circleId && m.userId === userId ? { ...m, status: 'active' } : m));
-          }}
-          onRemoveMember={(circleId, userId) => {
-            setMemberships(prev => prev.filter(m => !(m.circleId === circleId && m.userId === userId)));
-          }}
-          onRecordContribution={(id, amount, ref) => {
-            setContributions(prev => prev.map(c => c.contributionId === id ? { ...c, status: 'paid', paymentReference: ref } : c));
-          }}
-          onMarkPayout={(id) => {
-            setPayouts(prev => prev.map(p => p.payoutId === id ? { ...p, status: 'paid' } : p));
-          }}
+          onCreateCircle={(c) => { void createCircle(c as any); }}
+          onApproveMember={() => {}}
+          onRemoveMember={() => {}}
+          onRecordContribution={(id, _amount, ref) => { void payContribution(id, 'bank_transfer', ref); }}
+          onMarkPayout={(id) => { void markPayoutDisbursed(id); }}
           onSendAnnouncement={() => {}}
           isSubscribed={true}
-          nextBillingDate="3rd September 2026"
+          nextBillingDate=""
           onUpgradeClick={() => {}}
           onManageBillingClick={() => {}}
           onLockFeatureClick={() => {}}

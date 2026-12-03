@@ -1,20 +1,27 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Navbar } from '../../../../../src/components/common/Navbar';
 import { Footer } from '../../../../../src/components/common/Footer';
-import { SAMPLE_PAYOUTS, SAMPLE_CIRCLES } from '../../../../../src/lib/sampleData';
+import { useApp } from '../../../../../src/context/AppContext';
+import { formatDisplayDate } from '../../../../../src/utils/dateUtils';
 import { Banknote, CheckCircle, ArrowRight } from 'lucide-react';
 
 export default function CircleDisbursePage() {
   const { circleId } = useParams<{ circleId: string }>();
   const navigate = useNavigate();
+  const { payouts: allPayouts, markPayoutDisbursed } = useApp();
 
   const [payouts, setPayouts] = useState(
-    SAMPLE_PAYOUTS.filter(p => p.circleId === circleId || circleId === 'circle_brixton_01')
+    allPayouts.filter(p => !circleId || p.circleId === circleId)
   );
+
+  useEffect(() => {
+    setPayouts(allPayouts.filter(p => !circleId || p.circleId === circleId));
+  }, [allPayouts, circleId]);
 
   const handleDisburse = (payoutId: string) => {
     setPayouts(prev => prev.map(p => p.payoutId === payoutId ? { ...p, status: 'paid', completedDate: new Date().toISOString().slice(0, 10) } : p));
+    void markPayoutDisbursed(payoutId);
   };
 
   return (
@@ -48,28 +55,34 @@ export default function CircleDisbursePage() {
 
         <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
           <div className="divide-y divide-slate-100">
-            {payouts.map(p => (
-              <div key={p.payoutId} className="py-4 flex items-center justify-between">
-                <div>
-                  <span className="font-bold text-slate-900 text-base block">{p.recipientName}</span>
-                  <span className="text-xs text-slate-500 font-mono">Hand Date: {p.scheduledDate} • Amount: £{p.amount}</span>
-                </div>
-                <div>
-                  {p.status === 'paid' ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                      <CheckCircle className="w-3.5 h-3.5" /> Disbursed ({p.completedDate})
+            {payouts.length === 0 ? (
+              <p className="text-sm text-slate-500 italic py-4">No scheduled payouts found for this circle.</p>
+            ) : (
+              payouts.map(p => (
+                <div key={p.payoutId} className="py-4 flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-slate-900 text-base block">{p.recipientName || p.memberName}</span>
+                    <span className="text-xs text-slate-500 font-mono">
+                      Hand Date: {formatDisplayDate(p.scheduledDate)} • Amount: £{p.amount}
                     </span>
-                  ) : (
-                    <button
-                      onClick={() => handleDisburse(p.payoutId)}
-                      className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition"
-                    >
-                      Confirm Disbursement <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  </div>
+                  <div>
+                    {p.status === 'paid' ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        <CheckCircle className="w-3.5 h-3.5" /> Disbursed ({formatDisplayDate(p.completedDate)})
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => handleDisburse(p.payoutId)}
+                        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition"
+                      >
+                        Confirm Disbursement <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </main>

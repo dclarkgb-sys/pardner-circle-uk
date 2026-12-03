@@ -11,8 +11,13 @@ import fs from 'fs';
 
 dotenv.config({ override: true });
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const currentModuleDir =
+  typeof __dirname !== 'undefined'
+    ? __dirname
+    : path.dirname(fileURLToPath(import.meta.url));
+const appRootDir = fs.existsSync(path.join(currentModuleDir, 'firebase-applet-config.json'))
+  ? currentModuleDir
+  : process.cwd();
 
 // ========================================================
 // 12. ENVIRONMENT SECURITY & STARTUP VALIDATION CHECK
@@ -28,7 +33,7 @@ function validateEnvironmentOnStartup() {
     missing.push('STRIPE_WEBHOOK_SECRET');
   }
 
-  const configPath = path.join(__dirname, 'firebase-applet-config.json');
+  const configPath = path.join(appRootDir, 'firebase-applet-config.json');
   if (!fs.existsSync(configPath)) {
     missing.push('firebase-applet-config.json');
   }
@@ -53,7 +58,7 @@ validateEnvironmentOnStartup();
 // FIREBASE ADMIN SDK INITIALIZATION
 // ========================================================
 const firebaseConfig = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'firebase-applet-config.json'), 'utf8')
+  fs.readFileSync(path.join(appRootDir, 'firebase-applet-config.json'), 'utf8')
 );
 
 const adminApp = getApps().length === 0
@@ -70,6 +75,54 @@ const EMAIL_FROM = process.env.EMAIL_FROM || 'admin@pardnercircleuk.com';
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'admin@pardnercircleuk.com';
 const REPLY_TO = process.env.REPLY_TO || 'admin@pardnercircleuk.com';
 const FORMATTED_FROM = 'Pardner Circle UK <admin@pardnercircleuk.com>';
+
+/**
+ * Validates and normalizes date values at the API boundary.
+ * Returns null for missing, null, or malformed dates without substituting the current date.
+ */
+function normalizeDateOrNull(input: unknown): string | null {
+  if (input === null || input === undefined) return null;
+  if (input instanceof Date) {
+    return Number.isNaN(input.getTime()) ? null : input.toISOString();
+  }
+  if (typeof input === 'object') {
+    const maybeTs = input as { toDate?: () => Date; seconds?: number; _seconds?: number };
+    if (typeof maybeTs.toDate === 'function') {
+      try {
+        const d = maybeTs.toDate();
+        return d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString() : null;
+      } catch {
+        return null;
+      }
+    }
+    const sec = typeof maybeTs.seconds === 'number' ? maybeTs.seconds : maybeTs._seconds;
+    if (typeof sec === 'number' && Number.isFinite(sec)) {
+      const d = new Date(sec * 1000);
+      return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+    return null;
+  }
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    if (!trimmed) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const [y, m, d] = trimmed.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      if (
+        Number.isNaN(dt.getTime()) ||
+        dt.getUTCFullYear() !== y ||
+        dt.getUTCMonth() !== m - 1 ||
+        dt.getUTCDate() !== d
+      ) {
+        return null;
+      }
+      return trimmed;
+    }
+    const parsed = new Date(trimmed);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
+  return null;
+}
 
 // ========================================================
 // STRIPE CLIENT INITIALIZATION
@@ -269,7 +322,7 @@ export async function requireAdmin(req: AuthenticatedRequest, res: express.Respo
 // ========================================================
 
 // Local file fallback cache to ensure zero in-memory volatility if Firestore direct credentials are unavailable in dev sandbox
-const DATA_DIR = path.join(__dirname, '.data');
+const DATA_DIR = path.join(appRootDir, '.data');
 if (!fs.existsSync(DATA_DIR)) {
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (e) {}
 }
@@ -680,13 +733,15 @@ async function startServer() {
             .filter((t: any) => t.type === 'contribution' && t.status === 'cleared')
             .reduce((sum: number, t: any) => sum + (t.amount || 0), 0);
 
+          const normalizedMaturity = normalizeDateOrNull(account?.maturityDate);
+
           return res.json({
             activeCircles: account ? 1 : 0,
             totalContributed,
             onTimePayments: 100,
-            nextPayout: account?.maturityDate ? {
-              amount: account.targetAmount || 1300,
-              date: account.maturityDate
+            nextPayout: account && normalizedMaturity ? {
+              amount: Number(account.targetAmount || 1300),
+              date: normalizedMaturity
             } : null
           });
         } catch (e) {
@@ -725,13 +780,19 @@ async function startServer() {
         availableBalance: 0,
         weeksCompleted: 0,
         totalWeeks: 26,
-        startDate: new Date().toISOString().slice(0, 10),
-        maturityDate: new Date(Date.now() + 26 * 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        startDate: null,
+        maturityDate: null,
         status: 'pending'
       });
     }
 
-    return res.json(account);
+    return res.json({
+      ...account,
+      startDate: normalizeDateOrNull(account.startDate),
+      maturityDate: normalizeDateOrNull(account.maturityDate),
+      createdAt: normalizeDateOrNull(account.createdAt),
+      updatedAt: normalizeDateOrNull(account.updatedAt),
+    });
   });
 
   // POST /api/save/apply - Section 5: Traditional Member Qualification Check
@@ -953,11 +1014,21 @@ async function startServer() {
     const verifiedUid = req.user!.uid;
     const account = await getAccountFromStore(verifiedUid);
 
+    const normalizedAccount = account
+      ? {
+          ...account,
+          startDate: normalizeDateOrNull(account.startDate),
+          maturityDate: normalizeDateOrNull(account.maturityDate),
+          createdAt: normalizeDateOrNull(account.createdAt),
+          updatedAt: normalizeDateOrNull(account.updatedAt),
+        }
+      : null;
+
     return res.json({
       statementId: `STM-SAVE-${Date.now().toString().slice(-6)}`,
       productName: 'PardnerCircle Save (6-Month Individual Savings Plan)',
       userId: verifiedUid,
-      accountDetails: account,
+      accountDetails: normalizedAccount,
       disclaimer: 'Personal savings ledger is managed separately from rotating circles. No cross-collateralization or pooled fund exposure.',
       generatedAt: new Date().toISOString()
     });
@@ -967,7 +1038,12 @@ async function startServer() {
   app.get('/api/ledger/transactions', verifyAuth, async (req: AuthenticatedRequest, res) => {
     const verifiedUid = req.user!.uid;
     const disk = readPersistedLedger();
-    const transactions = (disk.transactions || []).filter((tx: any) => tx.userId === verifiedUid);
+    const transactions = (disk.transactions || [])
+      .filter((tx: any) => tx.userId === verifiedUid)
+      .map((tx: any) => ({
+        ...tx,
+        timestamp: normalizeDateOrNull(tx.timestamp),
+      }));
     return res.json({ transactions });
   });
 
@@ -1271,7 +1347,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(__dirname, 'dist');
+    const distPath = path.join(appRootDir, 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

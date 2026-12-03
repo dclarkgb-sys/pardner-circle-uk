@@ -1,11 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Navbar } from '../../../../../src/components/common/Navbar';
 import { Footer } from '../../../../../src/components/common/Footer';
-import { SAMPLE_CIRCLES, SAMPLE_CONTRIBUTIONS, SAMPLE_PAYOUTS } from '../../../../../src/lib/sampleData';
+import { NoCirclesEmptyState } from '../../../../../src/components/app/ui/EmptyState';
+import { useApp } from '../../../../../src/context/AppContext';
+import { Circle, Contribution, Payout } from '../../../../../src/types';
 import { FileText, Download, ShieldCheck, DollarSign, CheckCircle2, ArrowUpRight, Table, Calendar, Filter, RotateCcw, TrendingUp, Activity, Users, Flame, Bell, Send, AlertCircle, Clock, Sparkles, Search, X, Mail, AlertTriangle, HeartHandshake, LifeBuoy, Check, Upload, UploadCloud, FileSpreadsheet } from 'lucide-react';
 import { ImportContributionsModal } from '../../../../../src/components/admin/ImportContributionsModal';
-import { Contribution } from '../../../../../src/types';
 import {
   ResponsiveContainer,
   LineChart,
@@ -62,6 +63,50 @@ const CustomChartTooltip = ({ active, payload, label, valueDisplayMode }: Custom
 export default function CircleReportsPage() {
   const { circleId } = useParams<{ circleId: string }>();
   const navigate = useNavigate();
+  const { circles, contributions: appContributions, payouts: appPayouts } = useApp();
+  const circle = circles.find(c => c.circleId === circleId) || circles[0];
+
+  if (!circle) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+        <Navbar
+          activeTab="admin_dashboard"
+          setActiveTab={(tab) => {
+            if (tab === 'home') navigate('/');
+            else if (tab === 'admin_dashboard') navigate('/admin');
+          }}
+          openAuthModal={() => {}}
+          notifications={[]}
+          onMarkRead={() => {}}
+          onMarkAllRead={() => {}}
+        />
+        <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <NoCirclesEmptyState onCreate={() => navigate('/app/create')} onJoin={() => navigate('/app/join')} />
+        </main>
+        <Footer setActiveTab={() => {}} />
+      </div>
+    );
+  }
+
+  return (
+    <CircleReportsContent
+      circle={circle}
+      initialContributions={appContributions.filter(c => c.circleId === circle.circleId)}
+      circlePayouts={appPayouts.filter(p => p.circleId === circle.circleId)}
+    />
+  );
+}
+
+function CircleReportsContent({
+  circle,
+  initialContributions,
+  circlePayouts,
+}: {
+  circle: Circle;
+  initialContributions: Contribution[];
+  circlePayouts: Payout[];
+}) {
+  const navigate = useNavigate();
   const [downloadSuccessMessage, setDownloadSuccessMessage] = useState<string | null>(null);
 
   // Date Range Filtering State
@@ -72,28 +117,17 @@ export default function CircleReportsPage() {
   // Search Filter State for Tables
   const [tableSearchQuery, setTableSearchQuery] = useState<string>('');
 
-  const circle = SAMPLE_CIRCLES.find(c => c.circleId === circleId) || SAMPLE_CIRCLES[0];
-
   // CSV Import Modal & Stateful Contributions
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importNoticeMessage, setImportNoticeMessage] = useState<string | null>(null);
 
-  const [contributions, setContributions] = useState<Contribution[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(`pcuk_contributions_${circleId || 'circle_brixton_01'}`);
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error('Failed to parse stored contributions', e);
-        }
-      }
-    }
-    return SAMPLE_CONTRIBUTIONS.filter(c => c.circleId === (circleId || 'circle_brixton_01'));
-  });
+  const [contributions, setContributions] = useState<Contribution[]>(initialContributions);
+
+  useEffect(() => {
+    setContributions(initialContributions);
+  }, [initialContributions]);
 
   const circleContributions = contributions.filter(c => c.circleId === circle.circleId);
-  const circlePayouts = SAMPLE_PAYOUTS.filter(p => p.circleId === circle.circleId);
 
   const handleImportSuccess = (imported: Contribution[], mode: 'append' | 'replace') => {
     let nextContributions: Contribution[] = [];

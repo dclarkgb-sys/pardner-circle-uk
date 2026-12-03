@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, CreditCard, Building, ShieldCheck, CheckCircle2, Lock, ArrowRight } from 'lucide-react';
 import { Contribution } from '../../../types';
+import { formatDisplayDate } from '../../../utils/dateUtils';
 
 interface PayModalProps {
   isOpen: boolean;
@@ -101,7 +102,7 @@ export const PayModal: React.FC<PayModalProps> = ({
               <h3 className="text-lg font-bold text-slate-900 mt-1">{circleName}</h3>
               <div className="mt-2 flex items-baseline gap-1.5">
                 <span className="text-3xl font-extrabold text-slate-900">£{contribution.amount}</span>
-                <span className="text-xs text-slate-500 font-medium">Due: {contribution.dueDate}</span>
+                <span className="text-xs text-slate-500 font-medium">Due: {formatDisplayDate(contribution.dueDate)}</span>
               </div>
             </div>
 
@@ -176,7 +177,7 @@ export const PayModal: React.FC<PayModalProps> = ({
                   <div>Account: Pardner Savings Escrow</div>
                   <div>Sort Code: 20-00-00</div>
                   <div>Account No: 88392019</div>
-                  <div>Reference: <strong>{`PCUK-${contribution.memberId.slice(-4).toUpperCase()}`}</strong></div>
+                  <div>Reference: <strong>{`PCUK-${(contribution.memberId || 'PCUK').slice(-4).toUpperCase()}`}</strong></div>
                 </div>
                 <p className="text-[11px] text-slate-500">
                   After sending funds from your banking app, click confirm below to instantly record your payment.

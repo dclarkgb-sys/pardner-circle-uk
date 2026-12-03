@@ -47,15 +47,18 @@ import { PardnerCircleFlexSection } from '../../components/flex/PardnerCircleFle
 import { fetchDashboardSummary, DashboardSummary, DEFAULT_DASHBOARD_SUMMARY } from '../../services/dashboardSummaryService';
 import { Contribution } from '../../types';
 import { Zap } from 'lucide-react';
+import { ErrorBoundary } from '../../components/common/ErrorBoundary';
+import { formatDisplayDate } from '../../utils/dateUtils';
 
 export const DashboardPage: React.FC = () => {
-  const { userProfile } = useAuth();
-  const { circles, contributions, memberships, payouts, payContribution } = useApp();
+  const { userProfile, currentUser } = useAuth();
+  const { circles, contributions, memberships, payouts, savingsAccounts, payContribution } = useApp();
   const navigate = useNavigate();
 
   // Centralized single source of truth dashboard summary state
   const [summary, setSummary] = useState<DashboardSummary>(DEFAULT_DASHBOARD_SUMMARY);
   const [summaryLoading, setSummaryLoading] = useState<boolean>(true);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
 
   // Modals & Interactivity
   const [payModalOpen, setPayModalOpen] = useState(false);
@@ -84,14 +87,16 @@ export const DashboardPage: React.FC = () => {
     let isMounted = true;
     async function loadSummary() {
       try {
+        setSummaryError(null);
         const data = await fetchDashboardSummary();
         if (isMounted) {
           setSummary(data);
           setSummaryLoading(false);
         }
-      } catch (err) {
+      } catch {
         if (isMounted) {
           setSummary(DEFAULT_DASHBOARD_SUMMARY);
+          setSummaryError('Unable to refresh live summary metrics right now.');
           setSummaryLoading(false);
         }
       }
@@ -106,12 +111,18 @@ export const DashboardPage: React.FC = () => {
   const memberFullName = userProfile?.firstName 
     ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() 
     : (userProfile?.displayName || userProfile?.email || 'Member');
+  const currentUid = userProfile?.userId || currentUser?.uid || '';
 
   // Determine active circles: Match active circles
   const activeCircles = circles.filter((c) => c.status === 'active' || c.status === 'open' || c.status === 'locked');
+  const mySavingsAccount = currentUid ? savingsAccounts.find((a) => a.userId === currentUid) : undefined;
+  const primaryCircle = activeCircles[0];
+  const primaryPotAmount = primaryCircle
+    ? (Number(primaryCircle.contributionAmount) || 0) * (Number(primaryCircle.maximumMembers) || 0)
+    : 0;
 
   // Next pending contribution
-  const pendingContribution = contributions.find((c) => c.status === 'pending' || c.status === 'overdue' || c.status === 'late');
+  const pendingContribution = contributions.find((c) => c.status === 'pending' || c.status === 'overdue' || c.status === 'late') || null;
 
   // Upcoming due contribution notification
   const upcomingDueContribution = contributions.find((c) => {
@@ -136,7 +147,7 @@ export const DashboardPage: React.FC = () => {
   };
 
   const handlePayNow = (contr?: Contribution | null) => {
-    setSelectedContribution(contr || pendingContribution);
+    setSelectedContribution(contr || pendingContribution || null);
     setPayModalOpen(true);
     setShowDueToast(false);
   };
@@ -145,20 +156,19 @@ export const DashboardPage: React.FC = () => {
     await payContribution(id, method, ref);
     setSummary((prev) => ({
       ...prev,
-      totalContributed: prev.totalContributed + (selectedContribution?.amount || 200),
+      totalContributed: prev.totalContributed + (selectedContribution?.amount || 0),
       onTimePayments: 100,
     }));
   };
 
   const handleDownloadStatement = () => {
-    const primaryCircle = activeCircles[0];
     const statementData = {
       receiptId: `STM-${Math.floor(100000 + Math.random() * 900000)}`,
-      circleName: primaryCircle?.circleName || 'Brixton Community Pardner #12',
+      circleName: primaryCircle?.circleName || 'Pardner Circle UK Ledger',
       memberName: memberFullName,
       amount: summary.totalContributed,
-      date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-      reference: `PCUK-STMT-2026-R8`,
+      date: formatDisplayDate(new Date()),
+      reference: `PCUK-STMT-${new Date().getFullYear()}`,
       status: 'Certified Official Record',
       rotationPosition: 4,
     };
@@ -172,7 +182,11 @@ export const DashboardPage: React.FC = () => {
     }, 4000);
   };
 
-  const nextPayoutDateFormatted = summary.nextPayout.date === '2026-08-15' ? '15 Aug 2026' : summary.nextPayout.date;
+  const nextPayoutDateFormatted = summary?.nextPayout
+    ? formatDisplayDate(summary.nextPayout.date)
+    : summaryLoading
+    ? 'Loading...'
+    : 'No payout scheduled';
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-150 relative overflow-x-hidden">
@@ -205,10 +219,10 @@ export const DashboardPage: React.FC = () => {
                   </span>
                 </div>
                 <h3 className="text-sm font-extrabold text-white">
-                  £{upcomingDueContribution.amount} Due for {activeCircles[0]?.circleName || 'Brixton Community Pardner #12'}
+                  £{upcomingDueContribution.amount} Due for {primaryCircle?.circleName || 'Your Active Circle'}
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Scheduled for Friday 28 Aug. Timely settlement protects your 94/100 Circle Health Score™.
+                  Due: {formatDisplayDate(upcomingDueContribution.dueDate)}. Timely settlement protects your Circle Health Score™.
                 </p>
 
                 <div className="pt-2.5 flex items-center gap-2.5">
@@ -244,6 +258,13 @@ export const DashboardPage: React.FC = () => {
       {/* Phase 2: Top Trust Banner (FCA, UK GDPR, Identity Verified, Bank Verified) */}
       <TrustBanner />
 
+      {summaryError && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+          <span>{summaryError}</span>
+        </div>
+      )}
+
       {/* Single Greeting Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -252,6 +273,11 @@ export const DashboardPage: React.FC = () => {
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
             Here's your Pardner Circle activity and rotating savings overview.
+            {summary?.nextPayout && (
+              <span className="ml-2 text-emerald-800 font-semibold">
+                • Next Scheduled Payout: {nextPayoutDateFormatted}
+              </span>
+            )}
           </p>
         </div>
 
@@ -316,7 +342,7 @@ export const DashboardPage: React.FC = () => {
                 <span className="text-xs font-extrabold truncate">Traditional Pardner</span>
               </div>
               <p className={`text-[11px] truncate ${dashboardProductTab === 'traditional' ? 'text-emerald-100' : 'text-slate-500'}`}>
-                Rotating circles • Pot £2,000
+                {primaryPotAmount > 0 ? `Rotating circles • Pot £${primaryPotAmount.toLocaleString()}` : `${activeCircles.length} Active Circles`}
               </p>
             </div>
           </button>
@@ -343,7 +369,7 @@ export const DashboardPage: React.FC = () => {
                 <span className="text-xs font-extrabold truncate">PardnerCircle Save</span>
               </div>
               <p className={`text-[11px] truncate ${dashboardProductTab === 'save' ? 'text-emerald-100' : 'text-slate-500'}`}>
-                6-Month Goal • £600 Saved
+                6-Month Goal • £{(mySavingsAccount?.totalContributed ?? 0).toLocaleString()} Saved
               </p>
             </div>
           </button>
@@ -370,7 +396,7 @@ export const DashboardPage: React.FC = () => {
                 <span className="text-xs font-extrabold truncate">PardnerCircle Flex</span>
               </div>
               <p className={`text-[11px] truncate ${dashboardProductTab === 'flex' ? 'text-amber-100' : 'text-slate-500'}`}>
-                Early Access • £450 Available
+                Early Access • £{(mySavingsAccount?.availableBalance ?? 0).toLocaleString()} Available
               </p>
             </div>
           </button>
@@ -380,27 +406,33 @@ export const DashboardPage: React.FC = () => {
 
       {/* RENDER ACTIVE PRODUCT SECTION */}
       {dashboardProductTab === 'traditional' && (
-        <TraditionalPardnerSection
-          circles={activeCircles}
-          contributions={contributions}
-          memberships={memberships}
-          payouts={payouts}
-          summary={summary}
-          onPayNow={handlePayNow}
-          onDownloadStatement={handleDownloadStatement}
-          onViewSchedule={() => navigate('/app/hands')}
-        />
+        <ErrorBoundary fallbackTitle="Unable to display Traditional Pardner section">
+          <TraditionalPardnerSection
+            circles={activeCircles}
+            contributions={contributions}
+            memberships={memberships}
+            payouts={payouts}
+            summary={summary}
+            onPayNow={handlePayNow}
+            onDownloadStatement={handleDownloadStatement}
+            onViewSchedule={() => navigate('/app/hands')}
+          />
+        </ErrorBoundary>
       )}
 
       {dashboardProductTab === 'save' && (
-        <PardnerCircleSaveSection
-          onOpenFlex={() => setDashboardProductTab('flex')}
-          onMakeContribution={() => handlePayNow()}
-        />
+        <ErrorBoundary fallbackTitle="Unable to display PardnerCircle Save section">
+          <PardnerCircleSaveSection
+            onOpenFlex={() => setDashboardProductTab('flex')}
+            onMakeContribution={() => handlePayNow()}
+          />
+        </ErrorBoundary>
       )}
 
       {dashboardProductTab === 'flex' && (
-        <PardnerCircleFlexSection />
+        <ErrorBoundary fallbackTitle="Unable to display PardnerCircle Flex section">
+          <PardnerCircleFlexSection />
+        </ErrorBoundary>
       )}
 
       {/* Pay Modal */}

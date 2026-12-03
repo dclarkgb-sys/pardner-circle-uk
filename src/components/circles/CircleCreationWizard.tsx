@@ -41,7 +41,7 @@ const CIRCLE_CATEGORIES: CircleCategory[] = [
 ];
 
 export const CircleCreationWizard: React.FC<Props> = ({ onCreate, onClose }) => {
-  const { userProfile } = useAuth();
+  const { userProfile, currentUser } = useAuth();
   
   // Wizard Step (1 to 3)
   const [step, setStep] = useState<number>(1);
@@ -89,13 +89,16 @@ export const CircleCreationWizard: React.FC<Props> = ({ onCreate, onClose }) => 
   };
 
   const handleCompleteCreation = () => {
+    const authUid = userProfile?.userId || currentUser?.uid;
+    if (!authUid) return;
+
     onCreate?.({
       circleId: `circle_${Date.now()}`,
       circleName: circleName.trim() || `${category} Circle #${Math.floor(Math.random() * 100)}`,
       description: description.trim() || `${paymentFrequency} rotating savings circle for ${category}. Policy: ${latePaymentPolicy}`,
       category,
-      administratorId: userProfile?.userId || 'user_admin_1',
-      administratorName: `${userProfile?.firstName || 'Aisha'} ${userProfile?.lastName || 'Okonkwo'}`,
+      administratorId: authUid,
+      administratorName: userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() : (currentUser?.displayName || 'Circle Organiser'),
       status: 'open',
       contributionAmount: Number(contributionAmount),
       paymentFrequency,

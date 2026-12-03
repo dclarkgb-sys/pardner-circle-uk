@@ -15,19 +15,20 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { FlexWithdrawalModal } from './FlexWithdrawalModal';
+import { formatDisplayDate } from '../../utils/dateUtils';
 
 export const PardnerCircleFlexSection: React.FC = () => {
-  const { userProfile } = useAuth();
+  const { userProfile, currentUser } = useAuth();
   const { savingsAccounts, savingsWithdrawals } = useApp();
 
   const [modalOpen, setModalOpen] = useState(false);
 
-  const currentUserId = userProfile?.userId || '';
-  const myAccount = currentUserId ? savingsAccounts.find(a => a.userId === currentUserId) : undefined;
-  const myWithdrawals = currentUserId ? savingsWithdrawals.filter(w => w.userId === currentUserId) : [];
+  const currentUserId = userProfile?.userId || currentUser?.uid || '';
+  const myAccount = currentUserId ? savingsAccounts.find(a => a && a.userId === currentUserId) : undefined;
+  const myWithdrawals = currentUserId ? savingsWithdrawals.filter(w => w && w.userId === currentUserId) : [];
 
-  const currentClearedBalance = myAccount?.availableBalance ?? 0;
-  const totalWithdrawnSoFar = myAccount?.totalWithdrawn ?? 0;
+  const currentClearedBalance = Number(myAccount?.availableBalance ?? 0);
+  const totalWithdrawnSoFar = Number(myAccount?.totalWithdrawn ?? 0);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -171,31 +172,35 @@ export const PardnerCircleFlexSection: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {myWithdrawals.map((w) => (
-                  <tr key={w.withdrawalId} className="hover:bg-slate-50/60 transition">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-900">
-                      {w.providerReference || w.withdrawalId}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {w.requestedAt.slice(0, 10)}
-                    </td>
-                    <td className="py-3 px-4 font-extrabold text-amber-900">
-                      £{w.requestedAmount.toFixed(2)}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-slate-700">
-                      £{w.remainingBalance.toFixed(2)}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {w.destinationBankMasked || 'Verified Bank'}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                        <CheckCircle2 className="w-3 h-3" />
-                        Confirmed & Disbursed
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {myWithdrawals.map((w) => {
+                  const amountVal = Number(w.requestedAmount ?? (w as any).amount ?? 0);
+                  const remainingVal = Number(w.remainingBalance ?? (w as any).remainingBalanceAfter ?? 0);
+                  return (
+                    <tr key={w.withdrawalId} className="hover:bg-slate-50/60 transition">
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900">
+                        {w.providerReference || w.withdrawalId}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">
+                        {formatDisplayDate(w.requestedAt || w.confirmedAt)}
+                      </td>
+                      <td className="py-3 px-4 font-extrabold text-amber-900">
+                        £{amountVal.toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4 font-bold text-slate-700">
+                        £{remainingVal.toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">
+                        {w.destinationBankMasked || 'Verified Bank'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Confirmed & Disbursed
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -1,46 +1,61 @@
 import React, { useState } from 'react';
 import { 
   Calendar, 
-  CheckCircle2, 
-  Clock, 
   Sparkles, 
   ShieldCheck, 
-  DollarSign, 
-  Users, 
-  ArrowRight,
   Filter
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
+import { NoCirclesEmptyState } from '../../components/app/ui/EmptyState';
+import { formatDisplayDate } from '../../utils/dateUtils';
 
 export const HandSchedulePage: React.FC = () => {
   const { circles } = useApp();
   const { userProfile } = useAuth();
 
-  const [selectedCircleId, setSelectedCircleId] = useState<string>(circles[0]?.circleId || 'circle_brixton_01');
+  const [selectedCircleId, setSelectedCircleId] = useState<string>('');
 
-  const activeCircle = circles.find((c) => c.circleId === selectedCircleId) || circles[0];
-  const potAmount = activeCircle.contributionAmount * activeCircle.maximumMembers;
+  const activeCircle =
+    (selectedCircleId ? circles.find((c) => c.circleId === selectedCircleId) : undefined) || circles[0];
+
+  if (!activeCircle) {
+    return (
+      <div className="space-y-6 animate-in fade-in duration-200">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900">Hand Rotation Schedule</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Full rotating payout schedule and countdown to your designated hand.
+          </p>
+        </div>
+        <NoCirclesEmptyState />
+      </div>
+    );
+  }
+
+  const maxMembers = Math.max(1, Number(activeCircle.maximumMembers || 10));
+  const contributionAmount = Number(activeCircle.contributionAmount || 0);
+  const potAmount = contributionAmount * maxMembers;
 
   const scheduleRounds = [
-    { pos: 1, name: 'Sarah Jenkins', amount: potAmount, date: '15 May 2026', status: 'Completed', paidOn: '15 May 2026' },
-    { pos: 2, name: 'Michael Osei', amount: potAmount, date: '15 June 2026', status: 'Completed', paidOn: '15 June 2026' },
-    { pos: 3, name: 'Grace Taylor', amount: potAmount, date: '15 July 2026', status: 'Completed', paidOn: '15 July 2026' },
+    { pos: 1, name: 'Round 1 Hand', amount: potAmount, date: '2026-05-15', status: 'Completed', paidOn: '2026-05-15' },
+    { pos: 2, name: 'Round 2 Hand', amount: potAmount, date: '2026-06-15', status: 'Completed', paidOn: '2026-06-15' },
+    { pos: 3, name: 'Round 3 Hand', amount: potAmount, date: '2026-07-15', status: 'Completed', paidOn: '2026-07-15' },
     { 
       pos: 4, 
       name: `${userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'You' : 'You'} (YOU)`, 
       amount: potAmount, 
-      date: '15 August 2026', 
+      date: '2026-08-15', 
       status: 'Current Payout', 
       isUser: true 
     },
-    { pos: 5, name: 'Aisha Okonkwo', amount: potAmount, date: '15 September 2026', status: 'Scheduled' },
-    { pos: 6, name: 'Kofi Mensa', amount: potAmount, date: '15 October 2026', status: 'Scheduled' },
-    { pos: 7, name: 'David Smith', amount: potAmount, date: '15 November 2026', status: 'Scheduled' },
-    { pos: 8, name: 'Fatima Al-Sayed', amount: potAmount, date: '15 December 2026', status: 'Scheduled' },
-    { pos: 9, name: 'Leroy Johnson', amount: potAmount, date: '15 January 2027', status: 'Scheduled' },
-    { pos: 10, name: 'Hannah Clarke', amount: potAmount, date: '15 February 2027', status: 'Scheduled' },
-  ];
+    { pos: 5, name: 'Round 5 Hand', amount: potAmount, date: '2026-09-15', status: 'Scheduled' },
+    { pos: 6, name: 'Round 6 Hand', amount: potAmount, date: '2026-10-15', status: 'Scheduled' },
+    { pos: 7, name: 'Round 7 Hand', amount: potAmount, date: '2026-11-15', status: 'Scheduled' },
+    { pos: 8, name: 'Round 8 Hand', amount: potAmount, date: '2026-12-15', status: 'Scheduled' },
+    { pos: 9, name: 'Round 9 Hand', amount: potAmount, date: '2027-01-15', status: 'Scheduled' },
+    { pos: 10, name: 'Round 10 Hand', amount: potAmount, date: '2027-02-15', status: 'Scheduled' },
+  ].slice(0, maxMembers);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -57,7 +72,7 @@ export const HandSchedulePage: React.FC = () => {
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-slate-400" />
           <select
-            value={selectedCircleId}
+            value={activeCircle.circleId}
             onChange={(e) => setSelectedCircleId(e.target.value)}
             className="py-2.5 px-3.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 shadow-2xs outline-none focus:ring-2 focus:ring-emerald-600"
           >
@@ -93,14 +108,14 @@ export const HandSchedulePage: React.FC = () => {
           </div>
           <p className="text-emerald-200/90 text-sm font-semibold flex items-center gap-2">
             <Calendar className="w-4 h-4 text-amber-400" />
-            Payout Date: 15 August 2026 (Round 4 of {activeCircle.maximumMembers})
+            Payout Date: {formatDisplayDate('2026-08-15')} (Round 4 of {maxMembers})
           </p>
         </div>
 
         <div className="p-4 bg-slate-900/80 rounded-2xl border border-slate-800 text-xs text-slate-300 flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            All 10 members contribute £{activeCircle.contributionAmount} into this round. Upon round completion, the full £{potAmount.toLocaleString()} pot is disbursed to you directly with digital receipt records.
+            All {maxMembers} members contribute £{contributionAmount} into this round. Upon round completion, the full £{potAmount.toLocaleString()} pot is disbursed to you directly with digital receipt records.
           </p>
         </div>
       </div>
@@ -111,7 +126,7 @@ export const HandSchedulePage: React.FC = () => {
           <h3 className="text-base font-bold text-slate-900">
             Sequential Hand Schedule — {activeCircle.circleName}
           </h3>
-          <p className="text-xs text-slate-500">Transparent order for all {activeCircle.maximumMembers} rounds</p>
+          <p className="text-xs text-slate-500">Transparent order for all {maxMembers} rounds</p>
         </div>
 
         <div className="space-y-3">
@@ -155,8 +170,8 @@ export const HandSchedulePage: React.FC = () => {
                     )}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
-                    <span>Scheduled: {round.date}</span>
-                    {round.paidOn && <span>• Disbursed on {round.paidOn}</span>}
+                    <span>Scheduled: {formatDisplayDate(round.date)}</span>
+                    {round.paidOn && <span>• Disbursed on {formatDisplayDate(round.paidOn)}</span>}
                   </div>
                 </div>
               </div>

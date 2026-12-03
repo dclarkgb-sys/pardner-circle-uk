@@ -9,7 +9,7 @@ interface Props {
 }
 
 export const CreateCircleModal: React.FC<Props> = ({ onCreate, onClose }) => {
-  const { userProfile } = useAuth();
+  const { userProfile, currentUser } = useAuth();
   const [circleName, setCircleName] = useState('');
   const [description, setDescription] = useState('');
   const [contributionAmount, setContributionAmount] = useState<number>(100);
@@ -22,12 +22,15 @@ export const CreateCircleModal: React.FC<Props> = ({ onCreate, onClose }) => {
     e.preventDefault();
     if (!circleName.trim()) return;
 
+    const authUid = userProfile?.userId || currentUser?.uid;
+    if (!authUid) return;
+
     onCreate({
       circleId: `circle_${Date.now()}`,
       circleName,
       description,
-      administratorId: userProfile?.userId || 'user_admin_1',
-      administratorName: `${userProfile?.firstName || 'Aisha'} ${userProfile?.lastName || 'Okonkwo'}`,
+      administratorId: authUid,
+      administratorName: userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim() : (currentUser?.displayName || 'Circle Organiser'),
       status: 'active',
       contributionAmount: Number(contributionAmount),
       paymentFrequency,

@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { SavingsAccount, SavingsContribution } from '../../types';
 import { SaveApplicationModal } from './SaveApplicationModal';
+import { formatDisplayDate } from '../../utils/dateUtils';
 
 interface PardnerCircleSaveSectionProps {
   onOpenFlex?: () => void;
@@ -29,7 +30,7 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
   onOpenFlex,
   onMakeContribution
 }) => {
-  const { userProfile } = useAuth();
+  const { userProfile, currentUser } = useAuth();
   const { 
     savingsAccounts, 
     savingsContributions, 
@@ -38,17 +39,18 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
 
   const [applicationModalOpen, setApplicationModalOpen] = useState(false);
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
+  const [errorToast, setErrorToast] = useState<string | null>(null);
   const [quickDepositLoading, setQuickDepositLoading] = useState(false);
 
-  const currentUserId = userProfile?.userId || '';
-  const myAccount = savingsAccounts.find(a => a.userId === currentUserId);
-  const myContributions = currentUserId ? savingsContributions.filter(c => c.userId === currentUserId) : [];
+  const currentUserId = userProfile?.userId || currentUser?.uid || '';
+  const myAccount = currentUserId ? savingsAccounts.find(a => a && a.userId === currentUserId) : undefined;
+  const myContributions = currentUserId ? savingsContributions.filter(c => c && c.userId === currentUserId) : [];
 
   // If no account yet
   const hasAccount = Boolean(myAccount && myAccount.status === 'active');
 
-  const progressPercent = hasAccount 
-    ? Math.min(100, Math.round((myAccount.weeksCompleted / myAccount.totalWeeks) * 100))
+  const progressPercent = hasAccount && myAccount && myAccount.totalWeeks > 0
+    ? Math.min(100, Math.round(((myAccount.weeksCompleted || 0) / myAccount.totalWeeks) * 100))
     : 0;
 
   const handleDownloadStatement = () => {
@@ -59,16 +61,21 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
   const handleQuickSave = async () => {
     if (!myAccount) return;
     setQuickDepositLoading(true);
+    setErrorToast(null);
     try {
       await makeSavingsContribution(myAccount.accountId, myAccount.weeklyAmount);
       setDownloadToast(`Added £${myAccount.weeklyAmount} to your personal 6-month goal!`);
       setTimeout(() => setDownloadToast(null), 3500);
     } catch (err: any) {
-      alert(err.message || 'Deposit failed');
+      setErrorToast(err?.message || 'Deposit could not be completed. Please try again.');
+      setTimeout(() => setErrorToast(null), 4000);
     } finally {
       setQuickDepositLoading(false);
     }
   };
+
+  const formattedMaturity = myAccount ? formatDisplayDate(myAccount.maturityDate) : 'Date unavailable';
+  const formattedStart = myAccount ? formatDisplayDate(myAccount.startDate) : 'Date unavailable';
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -78,6 +85,12 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
         <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2.5 animate-in slide-in-from-bottom-3 duration-200">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span className="text-xs font-semibold">{downloadToast}</span>
+        </div>
+      )}
+
+      {errorToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-rose-950 text-white px-4 py-3 rounded-2xl shadow-xl border border-rose-800 flex items-center gap-2.5 animate-in slide-in-from-bottom-3 duration-200">
+          <span className="text-xs font-semibold">{errorToast}</span>
         </div>
       )}
 
@@ -117,7 +130,7 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
                 className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[44px]"
               >
                 <PlusCircle className="w-4 h-4" />
-                <span>Save £{myAccount.weeklyAmount} This Week</span>
+                <span>Save £{myAccount?.weeklyAmount ?? 0} This Week</span>
               </button>
               <button
                 onClick={handleDownloadStatement}
@@ -131,7 +144,7 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
         </div>
       </div>
 
-      {hasAccount ? (
+      {hasAccount && myAccount ? (
         <div className="space-y-6">
           {/* Key Metrics Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -142,10 +155,10 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
                 Current Savings Balance
               </span>
               <div className="text-2xl font-extrabold text-slate-900">
-                £{myAccount.totalContributed.toLocaleString()}
+                £{(Number(myAccount.totalContributed) || 0).toLocaleString()}
               </div>
               <p className="text-xs text-slate-500 font-medium">
-                Total deposited across {myAccount.weeksCompleted} weeks
+                Total deposited across {myAccount.weeksCompleted || 0} weeks
               </p>
             </div>
 
@@ -155,10 +168,10 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
                 6-Month Goal Target
               </span>
               <div className="text-2xl font-extrabold text-emerald-800">
-                £{myAccount.targetAmount.toLocaleString()}
+                £{(Number(myAccount.targetAmount) || 0).toLocaleString()}
               </div>
               <p className="text-xs text-slate-500 font-medium">
-                £{myAccount.weeklyAmount}/week plan (26 weeks)
+                £{myAccount.weeklyAmount || 0}/week plan ({myAccount.totalWeeks || 26} weeks)
               </p>
             </div>
 
@@ -169,7 +182,7 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
                 <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-200 text-amber-950 font-extrabold">Instant</span>
               </span>
               <div className="text-2xl font-extrabold text-amber-900">
-                £{myAccount.availableBalance.toLocaleString()}
+                £{(Number(myAccount.availableBalance) || 0).toLocaleString()}
               </div>
               <p className="text-xs text-amber-800 font-medium">
                 Early access permitted under Flex terms
@@ -182,7 +195,7 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
                 Maturity Date
               </span>
               <div className="text-2xl font-extrabold text-slate-900">
-                {new Date(myAccount.maturityDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                {formattedMaturity}
               </div>
               <p className="text-xs text-emerald-700 font-medium flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
@@ -200,17 +213,17 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
                   Six-Month Progress Tracker
                 </h3>
                 <p className="text-xs text-slate-500 font-medium">
-                  {myAccount.weeksCompleted} of {myAccount.totalWeeks} weekly contributions fulfilled ({progressPercent}%)
+                  {myAccount.weeksCompleted || 0} of {myAccount.totalWeeks || 26} weekly contributions fulfilled ({progressPercent}%)
                 </p>
               </div>
 
               <div className="flex items-center gap-3">
                 <div className="text-right">
                   <span className="text-xs font-bold text-slate-900 block">
-                    £{myAccount.totalContributed} / £{myAccount.targetAmount}
+                    £{myAccount.totalContributed || 0} / £{myAccount.targetAmount || 0}
                   </span>
                   <span className="text-[11px] text-slate-400">
-                    £{Math.max(0, myAccount.targetAmount - myAccount.totalContributed)} remaining
+                    £{Math.max(0, (myAccount.targetAmount || 0) - (myAccount.totalContributed || 0))} remaining
                   </span>
                 </div>
               </div>
@@ -228,11 +241,11 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs">
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-600">
                 <span className="text-[10px] text-slate-400 font-bold block uppercase">Week 1 (Start)</span>
-                <span className="font-bold text-slate-900">{myAccount.startDate}</span>
+                <span className="font-bold text-slate-900">{formattedStart}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-600">
                 <span className="text-[10px] text-slate-400 font-bold block uppercase">Week 13 (Midway)</span>
-                <span className="font-bold text-slate-900">£{(myAccount.targetAmount / 2).toLocaleString()} Target</span>
+                <span className="font-bold text-slate-900">£{((myAccount.targetAmount || 0) / 2).toLocaleString()} Target</span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-600">
                 <span className="text-[10px] text-slate-400 font-bold block uppercase">Flex Access</span>
@@ -240,7 +253,7 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
               </div>
               <div className="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-emerald-900">
                 <span className="text-[10px] text-emerald-700 font-bold block uppercase">Week 26 (Maturity)</span>
-                <span className="font-bold text-emerald-900">{myAccount.maturityDate}</span>
+                <span className="font-bold text-emerald-900">{formattedMaturity}</span>
               </div>
             </div>
           </div>
@@ -272,13 +285,13 @@ export const PardnerCircleSaveSection: React.FC<PardnerCircleSaveSectionProps> =
                   {myContributions.map((c) => (
                     <tr key={c.contributionId} className="hover:bg-slate-50/60 transition">
                       <td className="py-3 px-4 font-mono font-bold text-slate-900">
-                        {c.paymentReference}
+                        {c.paymentReference || c.contributionId}
                       </td>
                       <td className="py-3 px-4 text-slate-600">
-                        {c.dueDate}
+                        {formatDisplayDate(c.paidDate || c.dueDate)}
                       </td>
                       <td className="py-3 px-4 font-extrabold text-slate-900">
-                        £{c.amount.toFixed(2)}
+                        £{Number(c.amount || 0).toFixed(2)}
                       </td>
                       <td className="py-3 px-4">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">

@@ -24,6 +24,8 @@ import { PayModal } from '../../components/app/ui/PayModal';
 import { ReceiptModal } from '../../components/app/ui/ReceiptModal';
 import { KycBadge } from '../../components/kyc/KycBadge';
 import { HighRiskMembersSection } from '../../components/app/ui/HighRiskMembersSection';
+import { NoCirclesEmptyState } from '../../components/app/ui/EmptyState';
+import { formatDisplayDate } from '../../utils/dateUtils';
 import { Contribution } from '../../types';
 
 export const CircleDetailPage: React.FC = () => {
@@ -40,35 +42,56 @@ export const CircleDetailPage: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
 
-  const circle = circles.find((c) => c.circleId === circleId) || circles[0];
+  const circle = (circleId ? circles.find((c) => c.circleId === circleId) : undefined) || circles[0];
+
+  if (!circle) {
+    return (
+      <div className="space-y-6 animate-in fade-in duration-200">
+        <div>
+          <button
+            onClick={() => navigate('/app/circles')}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Circles</span>
+          </button>
+        </div>
+        <NoCirclesEmptyState />
+      </div>
+    );
+  }
+
   const circleMembers = memberships.filter((m) => m.circleId === circle.circleId);
   const circleContributions = contributions.filter((c) => c.circleId === circle.circleId);
   const circlePayouts = payouts.filter((p) => p.circleId === circle.circleId);
   const circleDocs = documents.filter((d) => d.circleId === circle.circleId);
 
   const totalRounds = circle.totalRounds || circle.maximumMembers || 10;
-  const currentRound = circle.currentRound || 8;
+  const currentRound = circle.currentRound || 1;
   const completionPercentage = circle.completionPercentage || Math.round((currentRound / totalRounds) * 100);
 
   const memberFullName = userProfile?.firstName
     ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim()
     : currentUser?.displayName || 'Member';
 
-  const handlePayClick = (c: Contribution) => {
+  const handlePayClick = (c?: Contribution) => {
+    if (!c) return;
     setSelectedContribution(c);
     setPayModalOpen(true);
   };
 
-  const handleViewReceipt = (c: Contribution) => {
+  const handleViewReceipt = (c?: Contribution) => {
+    if (!c) return;
+    const safeId = c.contributionId || 'unknown';
     setSelectedReceipt({
-      receiptId: `REC-${c.contributionId.slice(-6).toUpperCase()}`,
+      receiptId: `REC-${safeId.slice(-6).toUpperCase()}`,
       circleName: circle.circleName,
       memberName: memberFullName,
       amount: c.amount,
-      date: c.paidDate || new Date().toISOString().slice(0, 10),
-      reference: c.paymentReference || `PCUK-${Math.floor(100000 + Math.random() * 900000)}`,
-      status: 'Paid',
-      rotationPosition: 4,
+      date: c.paidDate || c.dueDate || null,
+      reference: c.paymentReference || `PCUK-${safeId.slice(-6).toUpperCase()}`,
+      status: c.status === 'paid' || c.status === 'verified' ? 'Paid' : 'Recorded',
+      rotationPosition: undefined,
     });
     setReceiptModalOpen(true);
   };
@@ -352,59 +375,67 @@ export const CircleDetailPage: React.FC = () => {
               <h3 className="text-base font-bold text-slate-900">Rounds & Contribution Records</h3>
               <p className="text-xs text-slate-500">Every contribution produces an official digital receipt</p>
             </div>
-            <button
-              onClick={() => handlePayClick(circleContributions[0])}
-              className="py-2 px-4 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer"
-            >
-              + Record Payment
-            </button>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {circleContributions.map((c, idx) => (
-              <div
-                key={c.contributionId}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition"
+            {circleContributions.length > 0 && (
+              <button
+                onClick={() => handlePayClick(circleContributions[0])}
+                className="py-2 px-4 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition cursor-pointer"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center">
-                    #{idx + 1}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs sm:text-sm text-slate-900">
-                        Round {idx + 1} Contribution
-                      </span>
-                      <PaymentStatusChip status={c.status} size="sm" />
-                    </div>
-                    <p className="text-[11px] text-slate-500">
-                      Due: {c.dueDate} {c.paidDate && `• Paid on ${c.paidDate}`}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 self-end sm:self-center">
-                  <span className="font-extrabold text-sm text-slate-900">£{c.amount}</span>
-                  {c.status === 'paid' ? (
-                    <button
-                      onClick={() => handleViewReceipt(c)}
-                      className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition cursor-pointer flex items-center gap-1.5"
-                    >
-                      <FileText className="w-3.5 h-3.5 text-emerald-700" />
-                      <span>Receipt</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handlePayClick(c)}
-                      className="py-1.5 px-3 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg transition cursor-pointer"
-                    >
-                      Pay Now
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+                + Record Payment
+              </button>
+            )}
           </div>
+
+          {circleContributions.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500">
+              No contribution records yet for this circle.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {circleContributions.map((c, idx) => (
+                <div
+                  key={c.contributionId}
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center">
+                      #{idx + 1}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs sm:text-sm text-slate-900">
+                          Round {idx + 1} Contribution
+                        </span>
+                        <PaymentStatusChip status={c.status} size="sm" />
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Due: {formatDisplayDate(c.dueDate)} {c.paidDate && `• Paid on ${formatDisplayDate(c.paidDate)}`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4 self-end sm:self-center">
+                    <span className="font-extrabold text-sm text-slate-900">£{c.amount}</span>
+                    {c.status === 'paid' || c.status === 'verified' ? (
+                      <button
+                        onClick={() => handleViewReceipt(c)}
+                        className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition cursor-pointer flex items-center gap-1.5"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>Receipt</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => handlePayClick(c)}
+                        className="py-1.5 px-3 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg transition cursor-pointer"
+                      >
+                        Pay Now
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -462,7 +493,7 @@ export const CircleDetailPage: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-500 font-medium">{round.date}</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{formatDisplayDate(round?.date)}</span>
                   </div>
                 </div>
 
@@ -554,9 +585,9 @@ export const CircleDetailPage: React.FC = () => {
           <h3 className="text-base font-bold text-slate-900">Circle Legal Documents & Vault</h3>
           <div className="space-y-3">
             {[
-              { title: 'Pardner Circle Governance Agreement', date: '01 Jan 2026', type: 'Agreement' },
-              { title: 'Digital Hand Rotation Charter', date: '01 Jan 2026', type: 'Schedule' },
-              { title: 'Monthly Contribution Statement', date: '01 Aug 2026', type: 'Statement' },
+              { title: 'Pardner Circle Governance Agreement', date: '2026-01-01', type: 'Agreement' },
+              { title: 'Digital Hand Rotation Charter', date: '2026-01-01', type: 'Schedule' },
+              { title: 'Monthly Contribution Statement', date: '2026-08-01', type: 'Statement' },
             ].map((doc, idx) => (
               <div
                 key={idx}
@@ -568,12 +599,25 @@ export const CircleDetailPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-bold text-xs sm:text-sm text-slate-900 block">{doc.title}</span>
-                    <span className="text-[11px] text-slate-500">Generated: {doc.date}</span>
+                    <span className="text-[11px] text-slate-500">Generated: {formatDisplayDate(doc.date)}</span>
                   </div>
                 </div>
                 <button
                   onClick={() => {
-                    handleViewReceipt(circleContributions[0]);
+                    if (circleContributions[0]) {
+                      handleViewReceipt(circleContributions[0]);
+                    } else {
+                      setSelectedReceipt({
+                        receiptId: `DOC-${circle.circleId.slice(-4).toUpperCase()}-${idx + 1}`,
+                        circleName: circle.circleName,
+                        memberName: memberFullName,
+                        amount: circle.contributionAmount,
+                        date: doc.date,
+                        reference: `${circle.circleId.toUpperCase()}-${doc.type.toUpperCase()}`,
+                        status: 'Certified',
+                      });
+                      setReceiptModalOpen(true);
+                    }
                   }}
                   className="py-1.5 px-3 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200 transition cursor-pointer flex items-center gap-1"
                 >

@@ -20,41 +20,24 @@ import {
   UserProfile, 
   Message 
 } from '../types';
-import { 
-  SAMPLE_CIRCLES, 
-  SAMPLE_MEMBERSHIPS, 
-  SAMPLE_CONTRIBUTIONS, 
-  SAMPLE_PAYOUTS, 
-  SAMPLE_NOTIFICATIONS, 
-  SAMPLE_AUDIT_LOGS, 
-  SAMPLE_SUPPORT_TICKETS, 
-  SAMPLE_USERS 
-} from '../lib/sampleData';
 import { DEFAULT_VAULT_DOCUMENTS } from './trust/DocumentVault';
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { activeRole } = useAuth();
+  const { activeRole, userProfile } = useAuth();
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
   
-  const [circles, setCircles] = useState<Circle[]>(SAMPLE_CIRCLES);
-  const [memberships] = useState<Membership[]>(SAMPLE_MEMBERSHIPS);
-  const [contributions] = useState<Contribution[]>(SAMPLE_CONTRIBUTIONS);
-  const [payouts] = useState<Payout[]>(SAMPLE_PAYOUTS);
-  const [notifications, setNotifications] = useState<AppNotification[]>(SAMPLE_NOTIFICATIONS);
+  const [circles, setCircles] = useState<Circle[]>([]);
+  const [memberships] = useState<Membership[]>([]);
+  const [contributions] = useState<Contribution[]>([]);
+  const [payouts] = useState<Payout[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [auditLogs] = useState<AuditLog[]>([]);
+  const [supportTickets] = useState<SupportTicket[]>([]);
+  const [users] = useState<UserProfile[]>(() => (userProfile ? [userProfile] : []));
   const [selectedCircle, setSelectedCircle] = useState<Circle | null>(null);
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      messageId: 'msg_1',
-      circleId: 'circle_brixton_01',
-      senderId: 'user_admin_1',
-      senderName: 'Aisha Okonkwo',
-      content: 'Welcome to the August rotation period everyone! Please ensure payments are logged by the 1st.',
-      type: 'announcement',
-      createdAt: '2026-07-20T10:00:00Z'
-    }
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
 
   const activeTab = (activeRole === 'Circle Administrator' || activeRole === 'circle_admin') ? 'admin_dashboard' 
     : (activeRole === 'Platform Administrator' || activeRole === 'superadmin') ? 'platform_dashboard' 
@@ -101,10 +84,10 @@ export default function Dashboard() {
         ) : (activeRole === 'Platform Administrator' || activeRole === 'superadmin') ? (
           <div className="space-y-8">
             <PlatformAdminDashboard
-              users={SAMPLE_USERS}
+              users={users}
               circles={circles}
-              auditLogs={SAMPLE_AUDIT_LOGS}
-              supportTickets={SAMPLE_SUPPORT_TICKETS}
+              auditLogs={auditLogs}
+              supportTickets={supportTickets}
               onUpdateUserRole={() => {}}
               onUpdateTicketStatus={() => {}}
             />

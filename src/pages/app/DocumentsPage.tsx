@@ -15,7 +15,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { ReceiptModal } from '../../components/app/ui/ReceiptModal';
-import { DocumentVaultItem } from '../../types';
+import { formatDisplayDate } from '../../utils/dateUtils';
 
 export const DocumentsPage: React.FC = () => {
   const { documents } = useApp();
@@ -25,6 +25,7 @@ export const DocumentsPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState<any>(null);
+  const [downloadToast, setDownloadToast] = useState<string | null>(null);
 
   // Structured Documents required by Master Prompt Section 12:
   const standardDocuments: Array<{
@@ -218,7 +219,7 @@ export const DocumentsPage: React.FC = () => {
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-mono">
                 <span>Code: {doc.docCode}</span>
-                <span>{doc.generatedDate}</span>
+                <span>{formatDisplayDate(doc.generatedDate)}</span>
               </div>
             </div>
 
@@ -233,7 +234,8 @@ export const DocumentsPage: React.FC = () => {
 
               <button
                 onClick={() => {
-                  alert(`Downloading PDF for ${doc.title} (${doc.docCode})`);
+                  setDownloadToast(`Prepared PDF download for ${doc.title} (${doc.docCode})`);
+                  setTimeout(() => setDownloadToast(null), 3500);
                 }}
                 className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer"
                 title="Download PDF"
@@ -245,6 +247,13 @@ export const DocumentsPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {downloadToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-xs font-semibold">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{downloadToast}</span>
+        </div>
+      )}
 
       {/* Non-Custodial Legal Notice Box */}
       <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-600 flex items-start gap-3.5">

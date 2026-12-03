@@ -81,27 +81,8 @@ export const JoinCircleModal: React.FC<Props> = ({
       if (matched) {
         setValidatedCircle(matched);
         setValidationError(null);
-      } else if (cleanCode.startsWith('PCUK-') || cleanCode.length >= 4) {
-        // Fallback demo circle for valid PCUK code format
-        const fallbackCircle: Circle = availableCircles[0] || {
-          circleId: `circle_${cleanCode.toLowerCase()}`,
-          circleName: `Community Savings Circle (${cleanCode})`,
-          description: 'A trusted community rotating savings circle with verified UK members.',
-          category: 'General Savings',
-          administratorId: 'user_admin_1',
-          administratorName: 'Aisha Okonkwo',
-          paymentFrequency: 'monthly',
-          contributionAmount: 100,
-          maximumMembers: 10,
-          currentMembers: 7,
-          startDate: '2026-09-01',
-          status: 'open',
-          createdAt: new Date().toISOString(),
-        };
-        setValidatedCircle(fallbackCircle);
-        setValidationError(null);
       } else {
-        setValidationError('Invalid or expired invite code. Please check with your circle organiser.');
+        setValidationError('No matching active circle found for this invite code. Please check with your circle organiser.');
         setValidatedCircle(null);
       }
 

@@ -35,7 +35,7 @@ interface TraditionalPardnerSectionProps {
     activeCircles: number;
     totalContributed: number;
     onTimePayments: number;
-    nextPayout: { amount: number; date: string };
+    nextPayout: { amount: number; date: string | null } | null;
   };
   onPayNow: (contr?: Contribution | null) => void;
   onDownloadStatement: () => void;

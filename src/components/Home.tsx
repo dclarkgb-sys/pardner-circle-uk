@@ -10,12 +10,13 @@ import { FAQ } from './public/FAQ';
 import { CommunityValues } from './public/CommunityValues';
 import { SmartMatchingTool } from './circles/SmartMatchingTool';
 import { AuthModal } from './public/AuthModal';
-import { SAMPLE_CIRCLES, SAMPLE_NOTIFICATIONS } from '../lib/sampleData';
+import { AppNotification, Circle } from '../types';
 
 export default function Home() {
   const navigate = useNavigate();
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
-  const [notifications, setNotifications] = useState(SAMPLE_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [circles] = useState<Circle[]>([]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950">
@@ -37,7 +38,7 @@ export default function Home() {
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <SmartMatchingTool
-            circles={SAMPLE_CIRCLES}
+            circles={circles}
             onSelectCircle={() => navigate('/community')}
             onReservePlace={() => setAuthModalMode('register')}
           />

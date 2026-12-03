@@ -25,6 +25,7 @@ import { DEFAULT_VAULT_DOCUMENTS } from '../components/trust/DocumentVault';
 import { useAuth } from './AuthContext';
 import { db, collection, getDocs, setDoc, doc, addDoc, query, where } from '../lib/firebase';
 import { apiFetch } from '../lib/apiClient';
+import { normalizeDateOrNull } from '../utils/dateUtils';
 
 interface AppContextType {
   circles: Circle[];
@@ -75,7 +76,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { userProfile, currentUser } = useAuth();
+  const { userProfile, currentUser, loading: authLoading, isSuperAdmin } = useAuth();
 
   const getMemberId = () => userProfile?.userId || currentUser?.uid || '';
   const getMemberName = () => {
@@ -84,7 +85,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     return currentUser?.displayName || (currentUser?.email ? currentUser.email.split('@')[0] : 'Member');
   };
-  const getMemberEmail = () => userProfile?.email || currentUser?.email || 'member@example.co.uk';
+  const getMemberEmail = () => userProfile?.email || currentUser?.email || '';
 
   const [circles, setCircles] = useState<Circle[]>([]);
   const [memberships, setMemberships] = useState<Membership[]>([]);
@@ -107,17 +108,56 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [signedAgreements, setSignedAgreements] = useState<SignedAgreement[]>([]);
   const [complaints, setComplaints] = useState<ComplaintDispute[]>([]);
 
-  // Sync with Firestore and backend ledger for the authenticated user
+  // Sync with Firestore and backend ledger ONLY after auth state finishes loading and currentUser is available
   useEffect(() => {
     let isCancelled = false;
 
+    const resetUserScopedState = () => {
+      setCircles([]);
+      setMemberships([]);
+      setContributions([]);
+      setPayouts([]);
+      setSavingsAccounts([]);
+      setSavingsContributions([]);
+      setSavingsWithdrawals([]);
+      setSavingsApplications([]);
+      setSavingsPayouts([]);
+      setCircleObligations([]);
+      setSignedAgreements([]);
+      setComplaints([]);
+      setSupportTickets([]);
+      setNotifications([]);
+      setAuditLogs([]);
+      setKycSubmissions([]);
+      setUsers([]);
+    };
+
+    if (authLoading) {
+      return () => {
+        isCancelled = true;
+      };
+    }
+
+    if (!currentUser) {
+      resetUserScopedState();
+      return () => {
+        isCancelled = true;
+      };
+    }
+
+    const uid = currentUser.uid;
+    const isAdminUser =
+      isSuperAdmin ||
+      userProfile?.role === 'circle_admin' ||
+      userProfile?.role === 'Circle Administrator';
+
     const fetchUserData = async () => {
-      // 1. Load community circles from Firestore
+      // 1. Load community circles from Firestore (requires authenticated user per firestore.rules)
       try {
         const circlesSnap = await getDocs(collection(db, 'circles'));
-        if (!circlesSnap.empty && !isCancelled) {
+        if (!isCancelled) {
           const loaded: Circle[] = [];
-          circlesSnap.forEach(d => {
+          circlesSnap.forEach((d) => {
             loaded.push({ ...(d.data() as Circle), circleId: d.id });
           });
           setCircles(loaded);
@@ -126,106 +166,195 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn('Circles fetch notice:', err);
       }
 
-      if (!currentUser) {
-        if (!isCancelled) {
-          setMemberships([]);
-          setContributions([]);
-          setPayouts([]);
-          setSavingsAccounts([]);
-          setSavingsContributions([]);
-          setSavingsWithdrawals([]);
-          setCircleObligations([]);
-          setSignedAgreements([]);
-          setNotifications([]);
-        }
-        return;
-      }
-
-      const uid = currentUser.uid;
-
-      // 2. Fetch authenticated member's memberships from Firestore
+      // 2. Fetch memberships
       try {
-        const qMem = query(collection(db, 'memberships'), where('userId', '==', uid));
+        const qMem = isAdminUser
+          ? collection(db, 'memberships')
+          : query(collection(db, 'memberships'), where('userId', '==', uid));
         const memSnap = await getDocs(qMem);
-        if (!memSnap.empty && !isCancelled) {
+        if (!isCancelled) {
           const loadedMem: Membership[] = [];
-          memSnap.forEach(d => loadedMem.push({ ...(d.data() as Membership), membershipId: d.id }));
+          memSnap.forEach((d) => loadedMem.push({ ...(d.data() as Membership), membershipId: d.id }));
           setMemberships(loadedMem);
         }
       } catch (e) {}
 
-      // 3. Fetch authenticated member's contributions
+      // 3. Fetch contributions
       try {
-        const qCont = query(collection(db, 'contributions'), where('memberId', '==', uid));
+        const qCont = isAdminUser
+          ? collection(db, 'contributions')
+          : query(collection(db, 'contributions'), where('memberId', '==', uid));
         const contSnap = await getDocs(qCont);
-        if (!contSnap.empty && !isCancelled) {
+        if (!isCancelled) {
           const loadedCont: Contribution[] = [];
-          contSnap.forEach(d => loadedCont.push({ ...(d.data() as Contribution), contributionId: d.id }));
+          contSnap.forEach((d) => loadedCont.push({ ...(d.data() as Contribution), contributionId: d.id }));
           setContributions(loadedCont);
         }
       } catch (e) {}
 
-      // 4. Fetch authenticated member's payouts
+      // 4. Fetch payouts
       try {
-        const qPay = query(collection(db, 'payouts'), where('memberId', '==', uid));
+        const qPay = isAdminUser
+          ? collection(db, 'payouts')
+          : query(collection(db, 'payouts'), where('memberId', '==', uid));
         const paySnap = await getDocs(qPay);
-        if (!paySnap.empty && !isCancelled) {
+        if (!isCancelled) {
           const loadedPay: Payout[] = [];
-          paySnap.forEach(d => loadedPay.push({ ...(d.data() as Payout), payoutId: d.id }));
+          paySnap.forEach((d) => loadedPay.push({ ...(d.data() as Payout), payoutId: d.id }));
           setPayouts(loadedPay);
         }
       } catch (e) {}
 
-      // 5. Fetch authenticated member's signed agreements
+      // 5. Fetch signed agreements
       try {
-        const qAgr = query(collection(db, 'agreements'), where('userId', '==', uid));
+        const qAgr = isAdminUser
+          ? collection(db, 'agreements')
+          : query(collection(db, 'agreements'), where('userId', '==', uid));
         const agrSnap = await getDocs(qAgr);
-        if (!agrSnap.empty && !isCancelled) {
+        if (!isCancelled) {
           const loadedAgr: SignedAgreement[] = [];
-          agrSnap.forEach(d => loadedAgr.push({ ...(d.data() as SignedAgreement), agreementId: d.id }));
+          agrSnap.forEach((d) => loadedAgr.push({ ...(d.data() as SignedAgreement), agreementId: d.id }));
           setSignedAgreements(loadedAgr);
         }
       } catch (e) {}
 
-      // 6. Fetch authenticated member's notifications
+      // 6. Fetch notifications
       try {
         const qNotif = query(collection(db, 'notifications'), where('userId', '==', uid));
         const notifSnap = await getDocs(qNotif);
-        if (!notifSnap.empty && !isCancelled) {
+        if (!isCancelled) {
           const loadedNotif: AppNotification[] = [];
-          notifSnap.forEach(d => loadedNotif.push({ ...(d.data() as AppNotification), notificationId: d.id }));
+          notifSnap.forEach((d) => loadedNotif.push({ ...(d.data() as AppNotification), notificationId: d.id }));
           setNotifications(loadedNotif);
         }
       } catch (e) {}
 
-      // 7. Sync authenticated member's personal savings account from secure backend ledger
+      // 7. Fetch support tickets, obligations, applications & complaints scoped by Firestore rules
       try {
-        const summary = await apiFetch<any>('/api/save/summary');
-        if (summary && summary.accountId && summary.userId === uid && !isCancelled) {
-          setSavingsAccounts([summary]);
+        const qTkt = isAdminUser
+          ? collection(db, 'supportTickets')
+          : query(collection(db, 'supportTickets'), where('userId', '==', uid));
+        const tktSnap = await getDocs(qTkt);
+        if (!isCancelled) {
+          const loadedTkt: SupportTicket[] = [];
+          tktSnap.forEach((d) => loadedTkt.push({ ...(d.data() as SupportTicket), ticketId: d.id }));
+          setSupportTickets(loadedTkt);
         }
       } catch (e) {}
 
-      // 8. Sync transactions from immutable ledger
+      try {
+        const qOb = isAdminUser
+          ? collection(db, 'circle_obligations')
+          : query(collection(db, 'circle_obligations'), where('memberId', '==', uid));
+        const obSnap = await getDocs(qOb);
+        if (!isCancelled) {
+          const loadedOb: CircleObligation[] = [];
+          obSnap.forEach((d) => loadedOb.push({ ...(d.data() as CircleObligation), obligationId: d.id }));
+          setCircleObligations(loadedOb);
+        }
+      } catch (e) {}
+
+      try {
+        const qApps = isAdminUser
+          ? collection(db, 'savings_applications')
+          : query(collection(db, 'savings_applications'), where('userId', '==', uid));
+        const appsSnap = await getDocs(qApps);
+        if (!isCancelled) {
+          const loadedApps: SavingsApplication[] = [];
+          appsSnap.forEach((d) => loadedApps.push({ ...(d.data() as SavingsApplication), applicationId: d.id }));
+          setSavingsApplications(loadedApps);
+        }
+      } catch (e) {}
+
+      try {
+        const qCmp = isAdminUser
+          ? collection(db, 'complaints')
+          : query(collection(db, 'complaints'), where('userId', '==', uid));
+        const cmpSnap = await getDocs(qCmp);
+        if (!isCancelled) {
+          const loadedCmp: ComplaintDispute[] = [];
+          cmpSnap.forEach((d) => loadedCmp.push({ ...(d.data() as ComplaintDispute), complaintId: d.id }));
+          setComplaints(loadedCmp);
+        }
+      } catch (e) {}
+
+      try {
+        const qSp = isAdminUser
+          ? collection(db, 'savings_payouts')
+          : query(collection(db, 'savings_payouts'), where('userId', '==', uid));
+        const spSnap = await getDocs(qSp);
+        if (!isCancelled) {
+          const loadedSp: SavingsPayout[] = [];
+          spSnap.forEach((d) => loadedSp.push({ ...(d.data() as SavingsPayout), payoutId: d.id }));
+          setSavingsPayouts(loadedSp);
+        }
+      } catch (e) {}
+
+      // 8. Sync authenticated member's personal savings account from secure backend ledger
+      try {
+        const summary = await apiFetch<any>('/api/save/summary');
+        if (summary && summary.accountId && summary.userId === uid && !isCancelled) {
+          setSavingsAccounts([
+            {
+              ...summary,
+              startDate: normalizeDateOrNull(summary.startDate) || '',
+              maturityDate: normalizeDateOrNull(summary.maturityDate) || '',
+              createdAt: normalizeDateOrNull(summary.createdAt) || '',
+              updatedAt: normalizeDateOrNull(summary.updatedAt) || '',
+            },
+          ]);
+        } else if (!isCancelled) {
+          setSavingsAccounts([]);
+        }
+      } catch (e) {}
+
+      // 9. Sync transactions from immutable ledger with full SavingsWithdrawal field mapping
       try {
         const txRes = await apiFetch<any>('/api/ledger/transactions');
         if (txRes && Array.isArray(txRes.transactions) && !isCancelled) {
           const withdrawals: SavingsWithdrawal[] = txRes.transactions
             .filter((t: any) => t.type === 'withdrawal')
-            .map((t: any) => ({
-              withdrawalId: t.transactionId,
-              accountId: t.accountId,
-              userId: t.userId,
-              amount: t.amount,
-              availableBalanceBefore: (t.balanceAfter || 0) + t.amount,
-              remainingBalanceAfter: t.balanceAfter || 0,
-              withdrawalReference: t.reference,
-              destination: 'Verified UK Bank Account',
-              status: t.status === 'cleared' ? 'confirmed' : 'pending',
-              requestedAt: t.timestamp,
-              processedAt: t.timestamp
-            }));
+            .map((t: any) => {
+              const amount = Number(t.amount || 0);
+              const balanceAfter = Number(t.balanceAfter || 0);
+              const normalizedTs = normalizeDateOrNull(t.timestamp) || '';
+              return {
+                withdrawalId: t.transactionId || `wd_${Date.now()}`,
+                accountId: t.accountId || '',
+                userId: t.userId || uid,
+                requestedAmount: amount,
+                clearedBalanceSnapshot: balanceAfter + amount,
+                remainingBalance: balanceAfter,
+                feeAmount: 0,
+                reason: t.notes || 'Flex early access withdrawal',
+                destinationBankMasked: 'Verified UK Bank Account',
+                status: t.status === 'cleared' ? 'confirmed' : 'pending',
+                requestedAt: normalizedTs,
+                confirmedAt: t.status === 'cleared' ? normalizedTs || undefined : undefined,
+                providerReference: t.reference || '',
+                disclaimerAcknowledged: true,
+              };
+            });
           setSavingsWithdrawals(withdrawals);
+
+          const contribItems: SavingsContribution[] = txRes.transactions
+            .filter((t: any) => t.type === 'contribution')
+            .map((t: any) => {
+              const normalizedTs = normalizeDateOrNull(t.timestamp) || '';
+              return {
+                contributionId: t.transactionId || `sc_${Date.now()}`,
+                accountId: t.accountId || '',
+                userId: t.userId || uid,
+                amount: Number(t.amount || 0),
+                dueDate: normalizedTs ? normalizedTs.slice(0, 10) : '',
+                paidDate: normalizedTs || undefined,
+                status: t.status === 'cleared' ? 'cleared' : 'pending',
+                paymentReference: t.reference || '',
+                notes: t.notes,
+                createdAt: normalizedTs,
+              };
+            });
+          setSavingsContributions(contribItems);
         }
       } catch (e) {}
     };
@@ -235,17 +364,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       isCancelled = true;
     };
-  }, [currentUser]);
+  }, [authLoading, currentUser?.uid, isSuperAdmin, userProfile?.role]);
 
   const createCircle = async (circleData: Partial<Circle>): Promise<Circle> => {
+    const authUid = userProfile?.userId || currentUser?.uid;
+    if (!authUid) {
+      throw new Error('Authentication required to create a circle.');
+    }
     const circleId = `circle_${Date.now()}`;
     const newCircle: Circle = {
       circleId,
       circleName: circleData.circleName || 'New Community Circle',
       description: circleData.description || 'Community savings circle',
       category: circleData.category || 'General Savings',
-      administratorId: userProfile?.userId || currentUser?.uid || 'user_admin_1',
-      administratorName: userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : 'Circle Organiser',
+      administratorId: authUid,
+      administratorName: userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : getMemberName(),
       status: 'active',
       contributionAmount: Number(circleData.contributionAmount) || 100,
       paymentFrequency: circleData.paymentFrequency || 'monthly',
@@ -597,7 +730,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Add audit log
     const auditLog: AuditLog = {
       logId: `log_${Date.now()}`,
-      actorId: userProfile?.userId || 'user_platform_admin',
+      actorId: userProfile?.userId || currentUser?.uid || '',
       actorName: userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : 'Platform Administrator',
       action: decision === 'verified' ? 'KYC_APPROVED' : 'KYC_REJECTED',
       targetResource: `KYC Submission #${id}`,

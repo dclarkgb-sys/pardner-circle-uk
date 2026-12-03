@@ -2,6 +2,7 @@ import React from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { AppProvider } from './context/AppContext';
+import { ErrorBoundary, RouteErrorFallback } from './components/common/ErrorBoundary';
 
 // Public Pages
 import { LandingPage } from './pages/public/LandingPage';
@@ -38,15 +39,18 @@ import { ReportsPage } from './pages/app/ReportsPage';
 
 function RootLayout() {
   return (
-    <AppProvider>
-      <Outlet />
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <Outlet />
+      </AppProvider>
+    </ErrorBoundary>
   );
 }
 
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
+    errorElement: <RouteErrorFallback />,
     children: [
       // Public Marketing & Informational Routes
       { path: '/', element: <LandingPage /> },
@@ -77,10 +81,12 @@ export const router = createBrowserRouter([
       // Authenticated SaaS Dashboard Routes
       {
         element: <ProtectedRoute />,
+        errorElement: <RouteErrorFallback />,
         children: [
           {
             path: '/app',
             element: <AppLayout />,
+            errorElement: <RouteErrorFallback />,
             children: [
               { index: true, element: <DashboardPage /> },
               { path: 'circles', element: <CirclesPage /> },

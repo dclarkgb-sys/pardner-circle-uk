@@ -5,16 +5,16 @@ import { HowItWorks } from '../src/components/public/HowItWorks';
 import { Benefits } from '../src/components/public/Benefits';
 import { Testimonials } from '../src/components/public/Testimonials';
 import { FAQ } from '../src/components/public/FAQ';
-import { Pricing } from '../src/components/public/Pricing';
 import { CommunityValues } from '../src/components/public/CommunityValues';
 import { FreeVsMembershipSection } from '../src/components/membership/FreeVsMembershipSection';
 import { SmartMatchingTool } from '../src/components/circles/SmartMatchingTool';
-import { SAMPLE_CIRCLES } from '../src/lib/sampleData';
 import { Navbar } from '../src/components/common/Navbar';
 import { Footer } from '../src/components/common/Footer';
+import { useApp } from '../src/context/AppContext';
 
 export default function LandingPage() {
   const navigate = useNavigate();
+  const { circles } = useApp();
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
@@ -44,7 +44,7 @@ export default function LandingPage() {
             onUpgradeClick={() => navigate('/auth/register')}
           />
           <SmartMatchingTool
-            circles={SAMPLE_CIRCLES}
+            circles={circles}
             onSelectCircle={(circle) => navigate(`/circle/${circle.circleId}`)}
             onReservePlace={() => {}}
           />

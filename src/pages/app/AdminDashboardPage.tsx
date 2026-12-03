@@ -39,6 +39,7 @@ import { useApp } from '../../context/AppContext';
 import { StatCard } from '../../components/app/ui/StatCard';
 import { KycBadge } from '../../components/kyc/KycBadge';
 import { HighRiskMembersSection } from '../../components/app/ui/HighRiskMembersSection';
+import { formatDisplayDate } from '../../utils/dateUtils';
 import { Link } from 'react-router-dom';
 
 export type AdminTab = 
@@ -84,14 +85,6 @@ export const AdminDashboardPage: React.FC = () => {
   const pendingKycCount = kycSubmissions.filter(s => s.status === 'in_review' || s.status === 'pending').length;
   const pendingSaveAppsCount = savingsApplications.filter(a => a.status === 'pending_review').length;
   const pendingFlexCount = savingsWithdrawals.filter(w => w.status === 'pending').length;
-
-  const sampleUsers = [
-    { id: 'usr-1', name: 'Trevor Bailey', email: 'trevor.b@example.co.uk', role: 'Member', circlesCount: 3, onTimeRate: 100, kycTier: 'Tier 2 (Verified)', status: 'Active', saveActive: true },
-    { id: 'usr-2', name: 'Aisha Okonkwo', email: 'aisha.okonkwo@example.co.uk', role: 'Organiser', circlesCount: 5, onTimeRate: 100, kycTier: 'Tier 3 (Organiser)', status: 'Active', saveActive: false },
-    { id: 'usr-3', name: 'Grace Taylor', email: 'grace.t@example.co.uk', role: 'Member', circlesCount: 2, onTimeRate: 98, kycTier: 'Tier 2 (Verified)', status: 'Active', saveActive: true },
-    { id: 'usr-4', name: 'Hannah Clarke', email: 'hannah.c@example.co.uk', role: 'Member', circlesCount: 1, onTimeRate: 100, kycTier: 'Tier 1 (Basic)', status: 'Active', saveActive: false },
-    { id: 'usr-5', name: 'Leroy Johnson', email: 'leroy.j@example.co.uk', role: 'Member', circlesCount: 2, onTimeRate: 94, kycTier: 'Tier 2 (Verified)', status: 'Active', saveActive: false },
-  ];
 
   const adminTabs: Array<{ key: AdminTab; label: string; badge?: number }> = [
     { key: 'eligibility', label: '1. Eligibility & Qualifications', badge: pendingSaveAppsCount },
@@ -347,7 +340,7 @@ export const AdminDashboardPage: React.FC = () => {
                         <td className="py-3 px-4 font-bold text-amber-700">£{acc.totalWithdrawn}</td>
                         <td className="py-3 px-4 font-extrabold text-slate-900">£{acc.availableBalance}</td>
                         <td className="py-3 px-4">{acc.weeksCompleted} / {acc.totalWeeks} wks</td>
-                        <td className="py-3 px-4 text-slate-600">{acc.maturityDate}</td>
+                        <td className="py-3 px-4 text-slate-600">{formatDisplayDate(acc.maturityDate)}</td>
                         <td className="py-3 px-4">
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 capitalize">
                             {acc.status}
@@ -432,7 +425,7 @@ export const AdminDashboardPage: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500">
-                        £{c.contributionAmount} • {c.paymentFrequency} • {c.currentMembers}/{c.maximumMembers} Members • Start: {c.startDate}
+                        £{c.contributionAmount} • {c.paymentFrequency} • {c.currentMembers}/{c.maximumMembers} Members • Start: {formatDisplayDate(c.startDate)}
                       </p>
                     </div>
                     <Link
@@ -614,7 +607,7 @@ export const AdminDashboardPage: React.FC = () => {
                     {signedAgreements.map((a) => (
                       <div key={a.agreementId} className="py-2 space-y-0.5">
                         <span className="font-bold text-slate-900 block">{a.title}</span>
-                        <span className="text-slate-500">{a.userName} • {a.signedDate.slice(0, 10)}</span>
+                        <span className="text-slate-500">{a.userName} • {formatDisplayDate(a.signedDate)}</span>
                         <span className="font-mono text-[10px] text-slate-400 block truncate">{a.documentHash}</span>
                       </div>
                     ))}

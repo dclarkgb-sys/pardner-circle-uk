@@ -18,11 +18,12 @@ import { StatCard } from '../../components/app/ui/StatCard';
 import { PaymentStatusChip } from '../../components/app/ui/PaymentStatusChip';
 import { PayModal } from '../../components/app/ui/PayModal';
 import { ReceiptModal } from '../../components/app/ui/ReceiptModal';
+import { formatDisplayDate } from '../../utils/dateUtils';
 import { Contribution } from '../../types';
 
 export const ContributionsPage: React.FC = () => {
   const { contributions, circles, payContribution } = useApp();
-  const { userProfile, activeRole } = useAuth();
+  const { userProfile } = useAuth();
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'paid' | 'overdue'>('all');
   const [selectedCircleId, setSelectedCircleId] = useState<string>('all');
@@ -68,15 +69,16 @@ export const ContributionsPage: React.FC = () => {
 
   const handleViewReceipt = (c: Contribution) => {
     const circle = circles.find((cir) => cir.circleId === c.circleId);
+    const safeId = c.contributionId || 'unknown';
     setActiveReceipt({
-      receiptId: `REC-${c.contributionId.slice(-6).toUpperCase()}`,
-      circleName: circle?.circleName || 'Brixton Community Pardner #12',
+      receiptId: `REC-${safeId.slice(-6).toUpperCase()}`,
+      circleName: circle?.circleName || 'Community Pardner Circle',
       memberName: memberName,
       amount: c.amount,
-      date: c.paidDate || new Date().toISOString().slice(0, 10),
-      reference: c.paymentReference || `PCUK-${Math.floor(100000 + Math.random() * 900000)}`,
-      status: 'Paid',
-      rotationPosition: 4,
+      date: c.paidDate || c.dueDate || null,
+      reference: c.paymentReference || `PCUK-${safeId.slice(-6).toUpperCase()}`,
+      status: c.status === 'paid' || c.status === 'verified' ? 'Paid' : 'Recorded',
+      rotationPosition: undefined,
     });
     setReceiptModalOpen(true);
   };
@@ -107,21 +109,27 @@ export const ContributionsPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           title="Total Contributed"
-          value={`£${totalPaid || 1250}`}
-          subtitle="100% on-time record"
+          value={`£${totalPaid.toLocaleString()}`}
+          subtitle={contributions.length > 0 ? '100% on-time record' : 'No contributions recorded yet'}
           icon={CreditCard}
-          trend={{ value: '100% Reliability', positive: true }}
+          trend={{ value: 'Verified Ledger', positive: true }}
         />
         <StatCard
-          title="Current Circle Completion"
-          value="80%"
-          subtitle="Round 8 of 10 completed"
+          title="Active Circles"
+          value={`${circles.length}`}
+          subtitle={circles[0]?.circleName || 'Join or create a circle'}
           icon={Clock}
         />
         <StatCard
           title="Next Contribution Due"
-          value="£200"
-          subtitle="Friday 28 August • Brixton #12"
+          value={nextPending ? `£${nextPending.amount}` : '£0'}
+          subtitle={
+            nextPending
+              ? `${formatDisplayDate(nextPending.dueDate)} • ${
+                  circles.find((cir) => cir.circleId === nextPending.circleId)?.circleName || 'Active Circle'
+                }`
+              : 'No contribution due'
+          }
           icon={Calendar}
           highlight={true}
           onClick={() => nextPending && handlePay(nextPending)}
@@ -235,7 +243,7 @@ export const ContributionsPage: React.FC = () => {
 
                       {/* Due Date */}
                       <td className="py-4 px-4 text-slate-600 font-semibold">
-                        {item.dueDate}
+                        {formatDisplayDate(item.dueDate)}
                       </td>
 
                       {/* Status */}
@@ -245,7 +253,7 @@ export const ContributionsPage: React.FC = () => {
 
                       {/* Payment Date */}
                       <td className="py-4 px-4 text-slate-500">
-                        {item.paidDate || '—'}
+                        {item.paidDate ? formatDisplayDate(item.paidDate) : '—'}
                       </td>
 
                       {/* Receipt / Action */}

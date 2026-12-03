@@ -6,84 +6,43 @@ import {
   CreditCard, 
   Calendar, 
   Users, 
-  AlertTriangle,
   ArrowRight,
-  Sparkles,
   Check,
   CircleAlert
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { AppNotification } from '../../types';
+import { NoNotificationsEmptyState } from '../../components/app/ui/EmptyState';
+import { formatDisplayDate } from '../../utils/dateUtils';
 
 export const NotificationsPage: React.FC = () => {
   const { notifications, markNotificationRead, markAllNotificationsRead } = useApp();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
-  // Custom standard notifications mapped to Master Prompt Section 13:
-  const defaultItems: Array<{
-    id: string;
-    type: 'due_soon' | 'payment_received' | 'hand_payout' | 'member_joined' | 'action_required';
-    title: string;
-    message: string;
-    date: string;
-    read: boolean;
-    actionLabel?: string;
-    actionRoute?: string;
-  }> = [
-    {
-      id: 'notif-1',
-      type: 'due_soon',
-      title: 'Contribution due in 3 days',
-      message: 'Your monthly contribution of £200 for Brixton Community Pardner #12 is due on Friday 28 August.',
-      date: '2 hours ago',
-      read: false,
-      actionLabel: 'Pay £200 Now',
-      actionRoute: '/app/contributions',
-    },
-    {
-      id: 'notif-2',
-      type: 'hand_payout',
-      title: 'Hand payout coming up',
-      message: 'You are positioned at Hand #4! Lump sum disbursement of £2,000 is scheduled for 15 September 2026.',
-      date: 'Yesterday',
-      read: false,
-      actionLabel: 'View Hand Schedule',
-      actionRoute: '/app/hands',
-    },
-    {
-      id: 'notif-3',
-      type: 'action_required',
-      title: 'Action required on circle',
-      message: 'Please review and countersign the updated Hand Allocation Agreement for Brixton Community Pardner #12.',
-      date: '3 days ago',
-      read: false,
-      actionLabel: 'Review Agreement',
-      actionRoute: '/app/documents',
-    },
-    {
-      id: 'notif-4',
-      type: 'member_joined',
-      title: 'New circle member joined',
-      message: 'Hannah Clarke was verified and joined Brixton Community Pardner #12 (Round 8).',
-      date: '5 days ago',
-      read: true,
-      actionLabel: 'View Circle',
-      actionRoute: '/app/circles',
-    },
-    {
-      id: 'notif-5',
-      type: 'payment_received',
-      title: 'Payment received & verified',
-      message: 'Your payment of £200 for Round 7 was recorded and verified on the non-custodial ledger.',
-      date: '15 July 2026',
-      read: true,
-      actionLabel: 'Download Receipt',
-      actionRoute: '/app/documents',
-    },
-  ];
-
-  const [items, setItems] = useState(defaultItems);
+  const items = (notifications || []).map((n) => ({
+    id: n.notificationId,
+    type: n.type || 'system',
+    title: n.title || 'Notification',
+    message: n.message || '',
+    date: n.createdAt || null,
+    read: Boolean(n.read),
+    actionLabel:
+      n.type === 'reminder'
+        ? 'View Contributions'
+        : n.type === 'received'
+        ? 'View Documents'
+        : n.type === 'welcome'
+        ? 'View Circles'
+        : undefined,
+    actionRoute:
+      n.type === 'reminder'
+        ? '/app/contributions'
+        : n.type === 'received'
+        ? '/app/documents'
+        : n.type === 'welcome'
+        ? '/app/circles'
+        : undefined,
+  }));
 
   const unreadCount = items.filter((n) => !n.read).length;
 
@@ -92,27 +51,28 @@ export const NotificationsPage: React.FC = () => {
     : items;
 
   const markAllRead = () => {
-    setItems((prev) => prev.map((item) => ({ ...item, read: true })));
     markAllNotificationsRead();
   };
 
   const toggleItemRead = (id: string) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, read: true } : item))
-    );
+    markNotificationRead(id);
   };
 
   const getIcon = (type: string) => {
     switch (type) {
       case 'due_soon':
+      case 'reminder':
         return <CreditCard className="w-5 h-5 text-amber-700" />;
       case 'payment_received':
+      case 'received':
         return <Check className="w-5 h-5 text-emerald-700" />;
       case 'hand_payout':
         return <Calendar className="w-5 h-5 text-emerald-800" />;
       case 'member_joined':
+      case 'welcome':
         return <Users className="w-5 h-5 text-blue-700" />;
       case 'action_required':
+      case 'announcement':
         return <CircleAlert className="w-5 h-5 text-orange-600" />;
       default:
         return <Bell className="w-5 h-5 text-slate-600" />;
@@ -169,9 +129,7 @@ export const NotificationsPage: React.FC = () => {
       {/* Notifications List */}
       <div className="space-y-3">
         {displayed.length === 0 ? (
-          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 text-slate-500 text-xs">
-            No notifications in this view.
-          </div>
+          <NoNotificationsEmptyState />
         ) : (
           displayed.map((item) => (
             <div
@@ -203,7 +161,7 @@ export const NotificationsPage: React.FC = () => {
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">{item.message}</p>
                   <span className="text-[11px] text-slate-400 font-medium block pt-0.5">
-                    {item.date}
+                    {formatDisplayDate(item.date)}
                   </span>
                 </div>
               </div>

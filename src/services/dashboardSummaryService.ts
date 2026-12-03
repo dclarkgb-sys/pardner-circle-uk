@@ -1,4 +1,5 @@
 import { apiFetch } from '../lib/apiClient';
+import { normalizeDateOrNull } from '../utils/dateUtils';
 
 export interface DashboardSummary {
   activeCircles: number;
@@ -6,7 +7,7 @@ export interface DashboardSummary {
   onTimePayments: number;
   nextPayout: {
     amount: number;
-    date: string;
+    date: string | null;
   } | null;
 }
 
@@ -20,16 +21,22 @@ export const DEFAULT_DASHBOARD_SUMMARY: DashboardSummary = {
 export async function fetchDashboardSummary(): Promise<DashboardSummary> {
   try {
     const data = await apiFetch<any>('/api/dashboard/summary');
+    const rawNextPayout = data?.nextPayout;
+    const normalizedPayout =
+      rawNextPayout && typeof rawNextPayout === 'object'
+        ? {
+            amount: typeof rawNextPayout.amount === 'number' ? rawNextPayout.amount : 0,
+            date: normalizeDateOrNull(rawNextPayout.date),
+          }
+        : null;
+
     return {
       activeCircles: typeof data?.activeCircles === 'number' ? data.activeCircles : 0,
       totalContributed: typeof data?.totalContributed === 'number' ? data.totalContributed : 0,
       onTimePayments: typeof data?.onTimePayments === 'number' ? data.onTimePayments : 100,
-      nextPayout: data?.nextPayout ? {
-        amount: data.nextPayout.amount || 0,
-        date: data.nextPayout.date || ''
-      } : null
+      nextPayout: normalizedPayout,
     };
-  } catch (err) {
+  } catch {
     return DEFAULT_DASHBOARD_SUMMARY;
   }
 }

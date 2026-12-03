@@ -1,11 +1,12 @@
 import React from 'react';
-import { Calendar, CheckCircle2, Clock, DollarSign, FileText, Bell } from 'lucide-react';
+import { Calendar, CheckCircle2, DollarSign, FileText, Bell } from 'lucide-react';
+import { formatDisplayDate } from '../../../utils/dateUtils';
 
 export interface TimelineItem {
   id: string;
   title: string;
   subtitle?: string;
-  date: string;
+  date?: string | null;
   timeLabel?: string;
   amount?: string | number;
   type: 'contribution' | 'payout' | 'document' | 'announcement' | 'milestone';
@@ -23,7 +24,9 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
   title = 'Upcoming Activity',
   emptyMessage = 'No upcoming activity scheduled.',
 }) => {
-  const getIcon = (type: TimelineItem['type'], status?: string) => {
+  const safeItems = Array.isArray(items) ? items.filter(Boolean) : [];
+
+  const getIcon = (type: TimelineItem['type'], _status?: string) => {
     switch (type) {
       case 'contribution':
         return <DollarSign className="w-4 h-4 text-emerald-600" />;
@@ -61,15 +64,15 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
       {title && (
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-slate-900">{title}</h3>
-          <span className="text-xs font-semibold text-slate-500">{items.length} items</span>
+          <span className="text-xs font-semibold text-slate-500">{safeItems.length} items</span>
         </div>
       )}
 
-      {items.length === 0 ? (
+      {safeItems.length === 0 ? (
         <p className="text-xs text-slate-500 py-4 text-center">{emptyMessage}</p>
       ) : (
         <div className="space-y-3">
-          {items.map((item) => (
+          {safeItems.map((item) => (
             <div
               key={item.id}
               className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 transition border border-slate-100/80 gap-3"
@@ -98,7 +101,7 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
                   </span>
                 )}
                 <span className="block text-[11px] text-slate-500 font-medium">
-                  {item.timeLabel || item.date}
+                  {item.timeLabel || formatDisplayDate(item.date)}
                 </span>
               </div>
             </div>
