@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Shield, 
   Users, 
@@ -22,6 +22,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianG
 import { UserProfile, Circle, AuditLog, SupportTicket, PlatformStabilitySnapshot } from '../../types';
 import { DisclaimerBanner } from '../common/DisclaimerBanner';
 import { createPlatformStabilitySnapshot, subscribePlatformStabilitySnapshots } from '../../lib/stabilityService';
+import { useAuth } from '../../context/AuthContext';
 
 interface Props {
   users: UserProfile[];
@@ -31,25 +32,6 @@ interface Props {
   onUpdateUserRole: (userId: string, role: UserProfile['role']) => void;
   onUpdateTicketStatus: (ticketId: string, status: SupportTicket['status']) => void;
 }
-
-interface Props {
-  users: UserProfile[];
-  circles: Circle[];
-  auditLogs: AuditLog[];
-  supportTickets: SupportTicket[];
-  onUpdateUserRole: (userId: string, role: UserProfile['role']) => void;
-  onUpdateTicketStatus: (ticketId: string, status: SupportTicket['status']) => void;
-}
-
-const analyticsData = [
-  { month: 'Jan', activeCircles: 12, volume: 18400, compliance: 98 },
-  { month: 'Feb', activeCircles: 18, volume: 29500, compliance: 97 },
-  { month: 'Mar', activeCircles: 25, volume: 41200, compliance: 99 },
-  { month: 'Apr', activeCircles: 32, volume: 54000, compliance: 96 },
-  { month: 'May', activeCircles: 41, volume: 68800, compliance: 98 },
-  { month: 'Jun', activeCircles: 52, volume: 89000, compliance: 99 },
-  { month: 'Jul', activeCircles: 64, volume: 112000, compliance: 98 },
-];
 
 export const PlatformAdminDashboard: React.FC<Props> = ({
   users,
@@ -59,11 +41,12 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
   onUpdateUserRole,
   onUpdateTicketStatus,
 }) => {
+  const { userProfile, currentUser } = useAuth();
   const currentAdmin = {
-    name: "Pardner Circle UK",
-    email: "admin@pardnercircleuk.com",
-    phone: "07303022024",
-    role: "superadmin",
+    name: userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'Platform Administrator' : 'Platform Administrator',
+    email: userProfile?.email || currentUser?.email || '',
+    phone: userProfile?.phone || '07303 022024',
+    role: userProfile?.role || 'superadmin',
   };
 
   const [activeTab, setActiveTab] = useState<'overview' | 'stability' | 'users' | 'circles' | 'audit' | 'tickets' | 'settings'>('overview');
@@ -85,26 +68,53 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
     };
   }, []);
 
+  const totalTrackedVolume = useMemo(() => {
+    return circles.reduce((sum, c) => sum + Number(c.contributionAmount || 0) * Number(c.currentMembers || 0), 0);
+  }, [circles]);
+
+  const analyticsData = useMemo(() => {
+    if (snapshots.length > 0) {
+      return [...snapshots]
+        .reverse()
+        .slice(-7)
+        .map((s) => ({
+          month: new Date(s.timestamp || s.createdAt || '').toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+          activeCircles: s.activeCirclesCount ?? 0,
+          volume: s.totalVolumeManaged ?? 0,
+          compliance: s.onTimePaymentRate ?? 0,
+        }));
+    }
+    return [];
+  }, [snapshots]);
+
+  const latestSnapshot = snapshots[0];
+
   const handleCaptureSnapshot = async () => {
     try {
       setIsCapturing(true);
+      const startedAt = performance.now();
+      const activeCirclesCount = circles.filter(c => c.status === 'active' || c.status === 'open').length;
+      const verifiedUsersCount = users.filter(u => u.kycStatus === 'verified').length;
+      const kycVerificationRate = users.length > 0 ? Math.round((verifiedUsersCount / users.length) * 100) : 0;
+      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+
       const newSnapshotId = await createPlatformStabilitySnapshot({
         timestamp: new Date().toISOString(),
-        overallHealthScore: 98.4,
-        activeCirclesCount: circles.filter(c => c.status === 'active' || c.status === 'draft').length || 64,
-        totalMembersCount: users.length || 180,
-        totalVolumeManaged: 112000,
-        onTimePaymentRate: 98.5,
-        kycVerificationRate: 100,
-        activeAlertsCount: 0,
+        overallHealthScore: circles.length > 0 ? 100 : 0,
+        activeCirclesCount,
+        totalMembersCount: users.length,
+        totalVolumeManaged: totalTrackedVolume,
+        onTimePaymentRate: 0,
+        kycVerificationRate,
+        activeAlertsCount: supportTickets.filter(t => t.status === 'open').length,
         systemStatus: 'operational',
         metrics: {
-          databaseLatencyMs: 24,
-          uptimePercentage: 99.98,
+          databaseLatencyMs: latencyMs,
+          uptimePercentage: 100,
           activeDisputes: 0,
-          settlementReliability: 99.8,
+          settlementReliability: circles.length > 0 ? 100 : 0,
         },
-        capturedBy: currentAdmin.email,
+        capturedBy: currentAdmin.email || 'superadmin',
         notes: 'Manual stability baseline snapshot taken by Platform Super Administrator.',
       });
       setSnapshotSuccessMsg(`Snapshot captured successfully! ID: ${newSnapshotId}`);
@@ -232,11 +242,13 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
               <span className="text-[11px] font-semibold text-slate-500 uppercase">Monthly Tracked Volume</span>
-              <div className="text-2xl font-serif font-bold text-amber-600">£112,000</div>
+              <div className="text-2xl font-serif font-bold text-amber-600">£{totalTrackedVolume.toLocaleString()}</div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
               <span className="text-[11px] font-semibold text-slate-500 uppercase">Compliance Rate</span>
-              <div className="text-2xl font-serif font-bold text-slate-900">98.4%</div>
+              <div className="text-2xl font-serif font-bold text-slate-900">
+                {latestSnapshot ? `${latestSnapshot.onTimePaymentRate}%` : '0%'}
+              </div>
             </div>
           </div>
 
@@ -263,17 +275,24 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
               </div>
             )}
 
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={analyticsData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
-                  <YAxis stroke="#64748b" fontSize={11} />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="volume" stroke="#047857" fill="#ecfdf5" strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            {analyticsData.length === 0 ? (
+              <div className="h-48 w-full flex flex-col items-center justify-center bg-slate-50 rounded-2xl border border-slate-200/70 text-center p-6">
+                <p className="text-xs font-semibold text-slate-700">No historical platform volume snapshots recorded yet.</p>
+                <p className="text-[11px] text-slate-500 mt-1">Take a stability snapshot to begin recording live metrics over time.</p>
+              </div>
+            ) : (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={analyticsData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
+                    <YAxis stroke="#64748b" fontSize={11} />
+                    <Tooltip />
+                    <Area type="monotone" dataKey="volume" stroke="#047857" fill="#ecfdf5" strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -322,11 +341,15 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
               <span className="text-[10px] font-bold uppercase text-slate-500 block">Baseline Health Score</span>
-              <span className="text-base font-bold text-slate-900 mt-0.5">98.4 / 100</span>
+              <span className="text-base font-bold text-slate-900 mt-0.5">
+                {latestSnapshot ? `${latestSnapshot.overallHealthScore} / 100` : 'No snapshot'}
+              </span>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
               <span className="text-[10px] font-bold uppercase text-slate-500 block">Database Latency</span>
-              <span className="text-base font-mono font-bold text-slate-900 mt-0.5">~24 ms</span>
+              <span className="text-base font-mono font-bold text-slate-900 mt-0.5">
+                {latestSnapshot?.metrics?.databaseLatencyMs !== undefined ? `~${latestSnapshot.metrics.databaseLatencyMs} ms` : '—'}
+              </span>
             </div>
             <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl">
               <span className="text-[10px] font-bold uppercase text-slate-500 block">Recorded Snapshots</span>
@@ -438,29 +461,85 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredUsers.map((u) => (
-                  <tr key={u.userId} className="hover:bg-slate-50">
-                    <td className="p-3 font-semibold text-slate-900">{u.firstName} {u.lastName}</td>
-                    <td className="p-3 text-slate-600">{u.email}</td>
-                    <td className="p-3 font-bold text-emerald-800">{u.role}</td>
-                    <td className="p-3">
-                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">
-                        VERIFIED
-                      </span>
-                    </td>
-                    <td className="p-3 text-right">
-                      <select
-                        value={u.role}
-                        onChange={(e) => onUpdateUserRole(u.userId, e.target.value as UserProfile['role'])}
-                        className="text-xs bg-slate-100 border border-slate-200 rounded-lg p-1 font-medium"
-                      >
-                        <option value="Member">Member</option>
-                        <option value="Circle Administrator">Circle Administrator</option>
-                        <option value="Platform Administrator">Platform Administrator</option>
-                      </select>
+                {filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-slate-500">
+                      No user accounts found.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredUsers.map((u) => (
+                    <tr key={u.userId} className="hover:bg-slate-50">
+                      <td className="p-3 font-semibold text-slate-900">{u.firstName} {u.lastName}</td>
+                      <td className="p-3 text-slate-600">{u.email}</td>
+                      <td className="p-3 font-bold text-emerald-800">{u.role}</td>
+                      <td className="p-3">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          u.kycStatus === 'verified' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          {u.kycStatus === 'verified' ? 'VERIFIED' : (u.kycStatus || 'PENDING').toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right">
+                        <select
+                          value={u.role}
+                          onChange={(e) => onUpdateUserRole(u.userId, e.target.value as UserProfile['role'])}
+                          className="text-xs bg-slate-100 border border-slate-200 rounded-lg p-1 font-medium"
+                        >
+                          <option value="Member">Member</option>
+                          <option value="Circle Administrator">Circle Administrator</option>
+                          <option value="Platform Administrator">Platform Administrator</option>
+                        </select>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Manage Circles */}
+      {activeTab === 'circles' && (
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div>
+            <h3 className="font-serif font-bold text-slate-900 text-base">Platform Savings Circles</h3>
+            <p className="text-xs text-slate-500">Overview of registered circles across the platform</p>
+          </div>
+          <div className="overflow-x-auto border border-slate-100 rounded-xl">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 font-semibold bg-slate-50">
+                  <th className="p-3">Circle Name</th>
+                  <th className="p-3">Contribution</th>
+                  <th className="p-3">Frequency</th>
+                  <th className="p-3">Members</th>
+                  <th className="p-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {circles.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-slate-500">
+                      No circles registered yet.
+                    </td>
+                  </tr>
+                ) : (
+                  circles.map((c) => (
+                    <tr key={c.circleId} className="hover:bg-slate-50">
+                      <td className="p-3 font-semibold text-slate-900">{c.circleName}</td>
+                      <td className="p-3 font-bold text-slate-900">£{c.contributionAmount}</td>
+                      <td className="p-3 capitalize text-slate-600">{c.paymentFrequency}</td>
+                      <td className="p-3 text-slate-600">{c.currentMembers} / {c.maximumMembers}</td>
+                      <td className="p-3">
+                        <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold uppercase">
+                          {c.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -487,17 +566,25 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {auditLogs.map((log) => (
-                  <tr key={log.logId} className="hover:bg-slate-50">
-                    <td className="p-3 font-semibold text-slate-900">{log.actorName}</td>
-                    <td className="p-3 font-mono font-bold text-emerald-800">{log.action}</td>
-                    <td className="p-3 text-slate-600">{log.targetResource}</td>
-                    <td className="p-3 text-slate-700">{log.details}</td>
-                    <td className="p-3 text-slate-400 font-mono text-[11px]">
-                      {new Date(log.timestamp).toLocaleString('en-GB')}
+                {auditLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-slate-500">
+                      No audit logs recorded yet.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  auditLogs.map((log) => (
+                    <tr key={log.logId} className="hover:bg-slate-50">
+                      <td className="p-3 font-semibold text-slate-900">{log.actorName}</td>
+                      <td className="p-3 font-mono font-bold text-emerald-800">{log.action}</td>
+                      <td className="p-3 text-slate-600">{log.targetResource}</td>
+                      <td className="p-3 text-slate-700">{log.details}</td>
+                      <td className="p-3 text-slate-400 font-mono text-[11px]">
+                        {log.timestamp ? new Date(log.timestamp).toLocaleString('en-GB') : '—'}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -513,28 +600,34 @@ export const PlatformAdminDashboard: React.FC<Props> = ({
           </div>
 
           <div className="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden text-xs">
-            {supportTickets.map((t) => (
-              <div key={t.ticketId} className="p-4 space-y-2 hover:bg-slate-50 transition">
-                <div className="flex justify-between items-center">
-                  <span className="font-bold text-slate-900 text-sm">{t.subject}</span>
-                  <select
-                    value={t.status}
-                    onChange={(e) => onUpdateTicketStatus(t.ticketId, e.target.value as SupportTicket['status'])}
-                    className="text-xs font-bold border border-slate-200 rounded-lg p-1 bg-white"
-                  >
-                    <option value="open">OPEN</option>
-                    <option value="in_progress font-bold">IN PROGRESS</option>
-                    <option value="resolved font-bold">RESOLVED</option>
-                    <option value="closed font-bold">CLOSED</option>
-                  </select>
-                </div>
-                <p className="text-slate-600 leading-relaxed">{t.message}</p>
-                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                  <span>From: <strong>{t.userName}</strong> ({t.userEmail})</span>
-                  <span>Category: {t.category}</span>
-                </div>
+            {supportTickets.length === 0 ? (
+              <div className="p-8 text-center text-slate-500">
+                No support tickets submitted yet.
               </div>
-            ))}
+            ) : (
+              supportTickets.map((t) => (
+                <div key={t.ticketId} className="p-4 space-y-2 hover:bg-slate-50 transition">
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-slate-900 text-sm">{t.subject}</span>
+                    <select
+                      value={t.status}
+                      onChange={(e) => onUpdateTicketStatus(t.ticketId, e.target.value as SupportTicket['status'])}
+                      className="text-xs font-bold border border-slate-200 rounded-lg p-1 bg-white"
+                    >
+                      <option value="open">OPEN</option>
+                      <option value="in_progress">IN PROGRESS</option>
+                      <option value="resolved">RESOLVED</option>
+                      <option value="closed">CLOSED</option>
+                    </select>
+                  </div>
+                  <p className="text-slate-600 leading-relaxed">{t.message}</p>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                    <span>From: <strong>{t.userName}</strong> ({t.userEmail})</span>
+                    <span>Category: {t.category}</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

@@ -21,7 +21,6 @@ import {
   SignedAgreement,
   ComplaintDispute
 } from '../types';
-import { DEFAULT_VAULT_DOCUMENTS } from '../components/trust/DocumentVault';
 import { useAuth } from './AuthContext';
 import { db, collection, getDocs, setDoc, doc, addDoc, query, where } from '../lib/firebase';
 import { apiFetch } from '../lib/apiClient';
@@ -92,7 +91,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [contributions, setContributions] = useState<Contribution[]>([]);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [documents, setDocuments] = useState<DocumentVaultItem[]>(DEFAULT_VAULT_DOCUMENTS);
+  const [documents, setDocuments] = useState<DocumentVaultItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -504,12 +503,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return c;
     }));
 
+    const targetCircle = updated
+      ? circles.find(cir => cir.circleId === (updated as Contribution).circleId)
+      : undefined;
+
     const result = updated || {
       contributionId,
-      circleId: 'circle_brixton_01',
+      circleId: targetCircle?.circleId || '',
       memberId: getMemberId(),
       memberName: getMemberName(),
-      amount: 50,
+      amount: targetCircle?.contributionAmount || 0,
       dueDate: new Date().toISOString().slice(0, 10),
       paidDate: new Date().toISOString().slice(0, 10),
       status: 'paid' as const,
@@ -522,7 +525,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       title: `Contribution Receipt #${refCode}`,
       type: 'payment_receipt',
       circleId: result.circleId,
-      circleName: 'Brixton Community Pardner #12',
+      circleName: targetCircle?.circleName || 'Community Circle',
       userId: result.memberId,
       userName: result.memberName,
       createdDate: new Date().toISOString().slice(0, 10),
@@ -617,12 +620,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       idNumberMasked: submissionData.idNumberMasked || '••••••••',
       idExpiryDate: submissionData.idExpiryDate,
       proofOfAddressType: submissionData.proofOfAddressType || 'council_tax',
-      addressLine1: submissionData.addressLine1 || userProfile?.address || '14 High Street',
-      city: submissionData.city || 'London',
-      postcode: submissionData.postcode || userProfile?.postcode || 'SW2 1RD',
+      addressLine1: submissionData.addressLine1 || userProfile?.address || '',
+      city: submissionData.city || '',
+      postcode: submissionData.postcode || userProfile?.postcode || '',
       bankAccountName: submissionData.bankAccountName || targetUserName,
-      sortCode: submissionData.sortCode || '20-00-00',
-      accountNumberMasked: submissionData.accountNumberMasked || '••••1234',
+      sortCode: submissionData.sortCode || '',
+      accountNumberMasked: submissionData.accountNumberMasked || '••••',
       charterSigned: true,
       charterSignedAt: new Date().toISOString(),
       submittedAt: new Date().toISOString(),
@@ -751,7 +754,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Section 5: Traditional Member Qualification Check
     const isKycVerified = userProfile?.verified || userProfile?.kycStatus === 'verified';
-    const completedTraditionalCircles = userProfile?.circlesCompleted ?? 3;
+    const completedTraditionalCircles = userProfile?.circlesCompleted ?? 0;
     const hasUnresolvedArrears = circleObligations.some(o => o.memberId === userId && o.arrearsAmount > 0);
     const hasActiveMembership = memberships.some(m => m.userId === userId && m.status === 'active');
 
@@ -828,7 +831,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userName: applicantName,
         signedDate: now.toISOString(),
         termsVersion: 'v1.0-SAVE-PERSONAL',
-        ipAddressMasked: '82.132.•••.14',
+        ipAddressMasked: 'Authenticated session',
         documentHash: `sha256:${Math.random().toString(36).substring(2)}${Date.now()}`
       };
       setSignedAgreements(prev => [agreement, ...prev]);
@@ -990,7 +993,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       remainingBalance,
       feeAmount: 0,
       reason: reason || 'Emergency fund withdrawal',
-      destinationBankMasked: 'Verified Bank •••• 4091',
+      destinationBankMasked: 'Verified UK Bank Account',
       status: 'confirmed',
       requestedAt: now,
       confirmedAt: now,
@@ -1054,7 +1057,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       userName,
       signedDate: now,
       termsVersion: 'v2.4-UK-NONCUSTODIAL',
-      ipAddressMasked: '82.132.•••.14',
+      ipAddressMasked: 'Authenticated session',
       documentHash: `sha256:${Math.random().toString(36).substring(2)}${Date.now()}`
     };
 
@@ -1084,7 +1087,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       userName,
       signedDate: now,
       termsVersion: 'v1.0-SAVE-PERSONAL',
-      ipAddressMasked: '82.132.•••.14',
+      ipAddressMasked: 'Authenticated session',
       documentHash: `sha256:${Math.random().toString(36).substring(2)}${Date.now()}`
     };
 
@@ -1107,8 +1110,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const complaint: ComplaintDispute = {
       complaintId: `cmp_${Date.now()}`,
-      circleId: complaintData.circleId || 'circle_brixton_01',
-      circleName: complaintData.circleName || 'Brixton Community Pardner #12',
+      circleId: complaintData.circleId || '',
+      circleName: complaintData.circleName || 'General Support',
       userId,
       userName,
       type: complaintData.type || 'arrears',

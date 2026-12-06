@@ -68,27 +68,32 @@ export const ReportsPage: React.FC = () => {
 
     if (relevantContributions.length === 0) {
       return {
-        totalHistorical: 12,
-        paidOnTime: 12,
-        rate: 0.985, // 98.5% default baseline
-        averageContribution: 200,
+        totalHistorical: 0,
+        paidOnTime: 0,
+        rate: 0,
+        averageContribution: 0,
       };
     }
 
     const paidCount = relevantContributions.filter(c => c.status === 'paid' || c.status === 'verified').length;
-    const rate = Math.max(0.85, Math.min(1.0, paidCount / relevantContributions.length));
+    const rate = Math.max(0, Math.min(1.0, paidCount / relevantContributions.length));
     const totalAmount = relevantContributions.reduce((sum, c) => sum + c.amount, 0);
 
     return {
       totalHistorical: relevantContributions.length,
       paidOnTime: paidCount,
-      rate: rate || 0.985,
-      averageContribution: Math.round(totalAmount / (relevantContributions.length || 1)),
+      rate,
+      averageContribution: Math.round(totalAmount / relevantContributions.length),
     };
   }, [contributions, selectedCircleId]);
 
   // Projected Cash Flow calculation across the next 3 rotation cycles
   const projectedData = useMemo(() => {
+    const circlesToProcess = targetCircle ? [targetCircle] : activeCircles;
+    if (circlesToProcess.length === 0) {
+      return [];
+    }
+
     const data: Array<{
       cycle: string;
       cycleNumber: number;
@@ -105,33 +110,26 @@ export const ReportsPage: React.FC = () => {
     }> = [];
 
     // Base multiplier based on scenario
-    let scenarioRate = historicalMetrics.rate;
+    const baseRate = historicalMetrics.totalHistorical > 0 ? historicalMetrics.rate : 1.0;
+    let scenarioRate = baseRate;
     if (stressScenario === 'nominal') scenarioRate = 1.0;
-    if (stressScenario === 'conservative') scenarioRate = Math.max(0.88, historicalMetrics.rate * 0.92);
+    if (stressScenario === 'conservative') scenarioRate = Math.max(0.88, baseRate * 0.92);
 
-    const circlesToProcess = targetCircle ? [targetCircle] : activeCircles;
-    
     // Total scheduled monthly/cycle contribution across target circles
     const totalScheduledPerRound = circlesToProcess.reduce((sum, c) => {
-      const members = c.maximumMembers || 10;
-      const amount = c.contributionAmount || 200;
+      const members = Number(c.maximumMembers || 0);
+      const amount = Number(c.contributionAmount || 0);
       return sum + (members * amount);
-    }, 0) || 2000;
+    }, 0);
 
     const singleHandPayout = totalScheduledPerRound;
 
-    const baseDate = new Date(2026, 7, 1); // August 2026
+    const baseDate = new Date();
     let runningCumulative = 0;
 
-    const currentUserName = userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || 'You' : 'You';
-    const recipientNames = [
-      `${currentUserName} (Hand #4)`,
-      'Aisha Okonkwo (Hand #5)',
-      'Kofi Mensa (Hand #6)',
-      'David Smith (Hand #7)',
-      'Fatima Al-Sayed (Hand #8)',
-      'Leroy Johnson (Hand #9)'
-    ];
+    const upcomingPayouts = payouts
+      .filter((p) => (selectedCircleId === 'all' ? true : p.circleId === selectedCircleId) && p.status !== 'paid')
+      .sort((a, b) => (a.scheduledDate || '').localeCompare(b.scheduledDate || ''));
 
     for (let cycle = 1; cycle <= forecastHorizon; cycle++) {
       const cycleDate = new Date(baseDate);
@@ -139,20 +137,17 @@ export const ReportsPage: React.FC = () => {
 
       const monthName = cycleDate.toLocaleString('default', { month: 'short', year: 'numeric' });
       const scheduledIn = totalScheduledPerRound;
-      
-      // Historical rate applied
       const projectedIn = Math.round(scheduledIn * scenarioRate);
       const scheduledOut = singleHandPayout;
       const net = projectedIn - scheduledOut;
       runningCumulative += net;
-
-      // Conservative stress buffer (accounts for potential 3-day faster payment clearing delay)
       const stressBuffer = Math.round(projectedIn * 0.90);
+      const matchingPayout = upcomingPayouts[cycle - 1];
 
       data.push({
         cycle: `Cycle +${cycle}`,
         cycleNumber: cycle,
-        roundLabel: `Round ${3 + cycle}`,
+        roundLabel: `Round ${cycle}`,
         dateLabel: monthName,
         scheduledInflow: scheduledIn,
         projectedInflow: projectedIn,
@@ -161,19 +156,19 @@ export const ReportsPage: React.FC = () => {
         cumulativeLiquidity: runningCumulative,
         stressLiquidity: stressBuffer,
         confidencePct: Math.round(scenarioRate * 100),
-        payoutRecipient: recipientNames[cycle - 1] || `Member Position #${3 + cycle}`,
+        payoutRecipient: matchingPayout?.memberName || `Assigned Position #${cycle}`,
       });
     }
 
     return data;
-  }, [historicalMetrics, stressScenario, forecastHorizon, targetCircle, activeCircles]);
+  }, [historicalMetrics, stressScenario, forecastHorizon, targetCircle, activeCircles, payouts, selectedCircleId]);
 
   // Aggregate summary totals over the forecast window
   const summaryTotals = useMemo(() => {
     const totalProjectedInflow = projectedData.reduce((acc, d) => acc + d.projectedInflow, 0);
     const totalScheduledOutflow = projectedData.reduce((acc, d) => acc + d.scheduledOutflow, 0);
     const totalNominalInflow = projectedData.reduce((acc, d) => acc + d.scheduledInflow, 0);
-    const liquidityRatio = (totalProjectedInflow / (totalScheduledOutflow || 1)).toFixed(2);
+    const liquidityRatio = totalScheduledOutflow > 0 ? (totalProjectedInflow / totalScheduledOutflow).toFixed(2) : '0.00';
     
     return {
       totalProjectedInflow,
@@ -297,7 +292,16 @@ export const ReportsPage: React.FC = () => {
 
         {/* Recharts Projected Cash Flow Composed Chart */}
         <div className="h-80 w-full pt-2">
-          <ResponsiveContainer width="100%" height="100%">
+          {projectedData.length === 0 ? (
+            <div className="h-full flex flex-col items-center justify-center text-center border border-dashed border-slate-200 rounded-2xl p-6 space-y-2">
+              <BarChart3 className="w-8 h-8 text-slate-300" />
+              <p className="text-sm font-bold text-slate-800">No forecast data yet</p>
+              <p className="text-xs text-slate-500 max-w-md">
+                Create or join an active savings circle to view projected cycle inflows and liquidity schedules.
+              </p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={projectedData}
               margin={{ top: 20, right: 20, bottom: 20, left: 10 }}
@@ -374,6 +378,7 @@ export const ReportsPage: React.FC = () => {
               />
             </ComposedChart>
           </ResponsiveContainer>
+          )}
         </div>
 
         {/* Explanatory Methodology Card */}

@@ -15,13 +15,13 @@ export const PayModal: React.FC<PayModalProps> = ({
   isOpen,
   onClose,
   contribution,
-  circleName = 'Brixton Community Pardner #12',
+  circleName = 'Community Savings Circle',
   onPaymentSuccess,
 }) => {
   const [method, setMethod] = useState<'card' | 'bank_transfer'>('card');
-  const [cardNumber, setCardNumber] = useState('•••• •••• •••• 4242');
-  const [expiry, setExpiry] = useState('12/28');
-  const [cvc, setCvc] = useState('987');
+  const [cardNumber, setCardNumber] = useState('');
+  const [expiry, setExpiry] = useState('');
+  const [cvc, setCvc] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
   const [paymentRef, setPaymentRef] = useState('');
@@ -144,7 +144,7 @@ export const PayModal: React.FC<PayModalProps> = ({
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none"
-                    placeholder="4242 •••• •••• 4242"
+                    placeholder="0000 0000 0000 0000"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -165,7 +165,7 @@ export const PayModal: React.FC<PayModalProps> = ({
                       value={cvc}
                       onChange={(e) => setCvc(e.target.value)}
                       className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none"
-                      placeholder="123"
+                      placeholder="CVC"
                     />
                   </div>
                 </div>
@@ -174,9 +174,8 @@ export const PayModal: React.FC<PayModalProps> = ({
               <div className="space-y-2 p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-700">
                 <p className="font-semibold text-slate-900">Direct UK Faster Payments Reference</p>
                 <div className="bg-white p-2.5 rounded-lg border border-slate-200 font-mono text-[11px] space-y-1">
-                  <div>Account: Pardner Savings Escrow</div>
-                  <div>Sort Code: 20-00-00</div>
-                  <div>Account No: 88392019</div>
+                  <div>Payee: Assigned by your Circle Organiser</div>
+                  <div>Method: UK Faster Payments (Direct Transfer)</div>
                   <div>Reference: <strong>{`PCUK-${(contribution.memberId || 'PCUK').slice(-4).toUpperCase()}`}</strong></div>
                 </div>
                 <p className="text-[11px] text-slate-500">

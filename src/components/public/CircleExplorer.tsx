@@ -134,6 +134,19 @@ export const CircleExplorer: React.FC<Props> = ({ circles, onJoinRequest, onRese
       </div>
 
       {/* Circles Grid */}
+      {filteredCircles.length === 0 ? (
+        <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-2 shadow-xs">
+          <Users className="w-8 h-8 text-slate-400 mx-auto" />
+          <h3 className="font-serif font-bold text-base text-slate-900">
+            No Savings Circles Available
+          </h3>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            {circles.length === 0
+              ? 'No public or joined circles are currently active. Sign in to create a circle or join one by invitation.'
+              : 'No circles match your current search or lifecycle filters.'}
+          </p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredCircles.map(c => {
           const isFull = c.currentMembers >= c.maximumMembers;
@@ -218,6 +231,7 @@ export const CircleExplorer: React.FC<Props> = ({ circles, onJoinRequest, onRese
           );
         })}
       </div>
+      )}
 
       {/* Affordability Modal */}
       {pendingCircleForAffordability && (

@@ -309,7 +309,7 @@ export const InviteMember: React.FC<InviteMemberProps> = ({
                 required
                 value={recipientEmail}
                 onChange={(e) => setRecipientEmail(e.target.value)}
-                placeholder="newmember@example.co.uk"
+                placeholder="name@domain.co.uk"
                 className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -322,7 +322,7 @@ export const InviteMember: React.FC<InviteMemberProps> = ({
                 type="text"
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
-                placeholder="e.g. Grace Thomas"
+                placeholder="Member full name"
                 className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
               />
             </div>

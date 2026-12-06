@@ -14,7 +14,7 @@ interface StripePaymentModalProps {
 export const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
   circle,
   contribution,
-  userId = 'usr_current',
+  userId = '',
   onClose,
   onSuccess,
 }) => {
@@ -250,7 +250,7 @@ export const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Aisha Okonkwo"
+                    placeholder="Cardholder Full Name"
                     value={cardName}
                     onChange={(e) => setCardName(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
@@ -265,7 +265,7 @@ export const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
                     <input
                       type="text"
                       required
-                      placeholder="4242 •••• •••• 4242"
+                      placeholder="0000 0000 0000 0000"
                       value={cardNumber}
                       onChange={(e) => setCardNumber(e.target.value)}
                       className="w-full px-3.5 py-2.5 pl-10 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all font-mono"

@@ -14,7 +14,7 @@ export interface DashboardSummary {
 export const DEFAULT_DASHBOARD_SUMMARY: DashboardSummary = {
   activeCircles: 0,
   totalContributed: 0,
-  onTimePayments: 100,
+  onTimePayments: 0,
   nextPayout: null
 };
 
@@ -33,7 +33,7 @@ export async function fetchDashboardSummary(): Promise<DashboardSummary> {
     return {
       activeCircles: typeof data?.activeCircles === 'number' ? data.activeCircles : 0,
       totalContributed: typeof data?.totalContributed === 'number' ? data.totalContributed : 0,
-      onTimePayments: typeof data?.onTimePayments === 'number' ? data.onTimePayments : 100,
+      onTimePayments: typeof data?.onTimePayments === 'number' ? data.onTimePayments : 0,
       nextPayout: normalizedPayout,
     };
   } catch {

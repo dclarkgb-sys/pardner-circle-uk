@@ -12,7 +12,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   children, 
   redirectPath = '/auth/sign-in' 
 }) => {
-  const { currentUser, userProfile, loading } = useAuth();
+  const { currentUser, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -24,7 +24,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   // If unauthenticated, redirect to sign-in page with return location state
-  if (!currentUser && !userProfile) {
+  if (!currentUser) {
     return <Navigate to={redirectPath} state={{ from: location }} replace />;
   }
 

@@ -1,19 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ReceiptLogsView } from '../../../../../src/components/admin/ReceiptLogsView';
 import { Navbar } from '../../../../../src/components/common/Navbar';
 import { Footer } from '../../../../../src/components/common/Footer';
 import { NoCirclesEmptyState } from '../../../../../src/components/app/ui/EmptyState';
-import { DEFAULT_VAULT_DOCUMENTS } from '../../../../../src/components/trust/DocumentVault';
 import { useApp } from '../../../../../src/context/AppContext';
 
 export default function CircleReceiptsPage() {
   const { circleId } = useParams<{ circleId: string }>();
   const navigate = useNavigate();
-  const { circles, contributions } = useApp();
+  const { circles, contributions, documents: vaultDocuments } = useApp();
 
   const circle = circles.find(c => c.circleId === circleId) || circles[0];
-  const [vaultDocuments] = useState(DEFAULT_VAULT_DOCUMENTS);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">

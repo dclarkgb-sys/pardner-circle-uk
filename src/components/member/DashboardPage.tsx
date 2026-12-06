@@ -28,7 +28,7 @@ import { Contribution } from '../../types';
 
 export const DashboardPage: React.FC = () => {
   const { userProfile } = useAuth();
-  const { circles, contributions, payContribution } = useApp();
+  const { circles, contributions, payouts, payContribution } = useApp();
   const navigate = useNavigate();
 
   const [payModalOpen, setPayModalOpen] = useState(false);
@@ -40,9 +40,16 @@ export const DashboardPage: React.FC = () => {
   const activeCircles = circles.filter((c) => c.status === 'active' || c.status === 'locked' || c.status === 'open');
 
   // Next pending contribution
-  const pendingContribution = contributions.find((c) => c.status === 'pending' || c.status === 'overdue') || contributions[0];
+  const pendingContribution = contributions.find((c) => c.status === 'pending' || c.status === 'overdue');
+  const paidContributions = contributions.filter((c) => c.status === 'paid' || c.status === 'verified');
+  const totalContributed = paidContributions.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+  const nextScheduledPayout = payouts.find((p) => p.status === 'scheduled');
 
   const handlePayNow = () => {
+    if (!pendingContribution) {
+      navigate('/app/contributions');
+      return;
+    }
     setSelectedContribution(pendingContribution);
     setPayModalOpen(true);
   };
@@ -51,38 +58,21 @@ export const DashboardPage: React.FC = () => {
     await payContribution(id, method, ref);
   };
 
-  // Recent timeline events
-  const timelineItems: TimelineItem[] = [
-    {
-      id: 'event-1',
-      title: 'Monthly Contribution Due',
-      subtitle: 'Brixton Community Pardner #12',
-      date: 'This Friday',
-      timeLabel: 'Friday',
-      amount: 50,
+  // Recent timeline events derived from real records
+  const timelineItems: TimelineItem[] = contributions.slice(0, 5).map((c) => {
+    const relatedCircle = circles.find((cir) => cir.circleId === c.circleId);
+    const isPaid = c.status === 'paid' || c.status === 'verified';
+    return {
+      id: c.contributionId,
+      title: isPaid ? 'Contribution Paid' : 'Contribution Due',
+      subtitle: relatedCircle?.circleName || 'Savings Circle',
+      date: c.paidDate || c.dueDate || 'Date unavailable',
+      timeLabel: c.dueDate || '—',
+      amount: c.amount,
       type: 'contribution',
-      status: 'due',
-    },
-    {
-      id: 'event-2',
-      title: 'Hand Payout Scheduled',
-      subtitle: 'Position #4 Payout • Business Builders #15',
-      date: '15 August 2026',
-      timeLabel: '15 Aug',
-      amount: 2000,
-      type: 'payout',
-      status: 'upcoming',
-    },
-    {
-      id: 'event-3',
-      title: 'Circle Agreement Verified',
-      subtitle: 'Digital certificate generated',
-      date: '01 August 2026',
-      timeLabel: '01 Aug',
-      type: 'document',
-      status: 'completed',
-    },
-  ];
+      status: isPaid ? 'completed' : 'due',
+    };
+  });
 
   return (
     <AppLayout>
@@ -122,31 +112,30 @@ export const DashboardPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           <StatCard
             title="Active Circles"
-            value={`${activeCircles.length} Circles`}
-            subtitle="All circles in good standing"
+            value={`${activeCircles.length} ${activeCircles.length === 1 ? 'Circle' : 'Circles'}`}
+            subtitle={activeCircles.length > 0 ? 'All circles in good standing' : 'No active circles yet'}
             icon={Users}
             highlight={true}
             onClick={() => navigate('/app/circles')}
           />
           <StatCard
             title="Total Contributed"
-            value="£4,250"
-            subtitle="+£250 this month"
+            value={`£${totalContributed.toLocaleString()}`}
+            subtitle={paidContributions.length > 0 ? `${paidContributions.length} verified payments` : 'No contributions yet'}
             icon={CreditCard}
-            trend={{ value: '100% on time', positive: true }}
             onClick={() => navigate('/app/contributions')}
           />
           <StatCard
             title="Next Contribution"
-            value="£50 Due"
-            subtitle="Due Friday • Brixton Pardner"
+            value={pendingContribution ? `£${pendingContribution.amount} Due` : '£0 Due'}
+            subtitle={pendingContribution ? `Due ${pendingContribution.dueDate || 'Soon'}` : 'No payments due'}
             icon={Clock}
             onClick={handlePayNow}
           />
           <StatCard
             title="Next Hand Payout"
-            value="£2,000"
-            subtitle="Position #4 • 15 August"
+            value={nextScheduledPayout ? `£${nextScheduledPayout.amount.toLocaleString()}` : '£0'}
+            subtitle={nextScheduledPayout?.scheduledDate ? `Scheduled • ${nextScheduledPayout.scheduledDate}` : 'No scheduled payout'}
             icon={Calendar}
             onClick={() => navigate('/app/hands')}
           />
@@ -158,7 +147,7 @@ export const DashboardPage: React.FC = () => {
             title="Pay Contribution"
             description="Clear upcoming round"
             icon={CreditCard}
-            badge="£50 Due"
+            badge={pendingContribution ? `£${pendingContribution.amount} Due` : undefined}
             color="emerald"
             onClick={handlePayNow}
           />
@@ -205,17 +194,24 @@ export const DashboardPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {activeCircles.map((circle) => (
-              <CircleCard
-                key={circle.circleId}
-                circle={circle}
-                onOpen={(id) => navigate(`/app/circles/${id}`)}
-                onViewSchedule={() => navigate('/app/hands')}
-                onViewPayments={() => navigate('/app/contributions')}
-              />
-            ))}
-          </div>
+          {activeCircles.length === 0 ? (
+            <div className="p-8 bg-white rounded-2xl border border-slate-200 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-900">No active circles yet</p>
+              <p className="text-xs text-slate-500">Create your own savings circle or enter an invite code to join one.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {activeCircles.map((circle) => (
+                <CircleCard
+                  key={circle.circleId}
+                  circle={circle}
+                  onOpen={(id) => navigate(`/app/circles/${id}`)}
+                  onViewSchedule={() => navigate('/app/hands')}
+                  onViewPayments={() => navigate('/app/contributions')}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Bottom Section: Health Score & Recent Activity */}
@@ -223,10 +219,12 @@ export const DashboardPage: React.FC = () => {
           {/* Health Score Card */}
           <div className="lg:col-span-1">
             <HealthScoreCard
-              score={userProfile?.healthScore || 98}
-              onTimeRate="100%"
-              circlesCompleted={3}
-              trustTier="Verified Champion"
+              score={userProfile?.healthScore ?? 0}
+              factors={{
+                contributionCompletionPct: contributions.length > 0 ? Math.round((paidContributions.length / contributions.length) * 100) : 0,
+                paymentReliabilityPct: userProfile?.reliabilityScore ?? 0,
+                organiserGovernancePct: activeCircles.length > 0 ? 100 : 0,
+              }}
             />
           </div>
 

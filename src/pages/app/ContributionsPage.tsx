@@ -22,7 +22,7 @@ import { formatDisplayDate } from '../../utils/dateUtils';
 import { Contribution } from '../../types';
 
 export const ContributionsPage: React.FC = () => {
-  const { contributions, circles, payContribution } = useApp();
+  const { contributions, circles, memberships, payContribution } = useApp();
   const { userProfile } = useAuth();
 
   const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'paid' | 'overdue'>('all');
@@ -83,6 +83,8 @@ export const ContributionsPage: React.FC = () => {
     setReceiptModalOpen(true);
   };
 
+  const settledCount = contributions.filter((c) => c.status === 'paid' || c.status === 'verified').length;
+
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Header */}
@@ -110,9 +112,9 @@ export const ContributionsPage: React.FC = () => {
         <StatCard
           title="Total Contributed"
           value={`£${totalPaid.toLocaleString()}`}
-          subtitle={contributions.length > 0 ? '100% on-time record' : 'No contributions recorded yet'}
+          subtitle={contributions.length > 0 ? `${settledCount} of ${contributions.length} settled` : 'No contributions recorded yet'}
           icon={CreditCard}
-          trend={{ value: 'Verified Ledger', positive: true }}
+          trend={contributions.length > 0 ? { value: 'Verified Ledger', positive: true } : undefined}
         />
         <StatCard
           title="Active Circles"
@@ -212,8 +214,9 @@ export const ContributionsPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                {filteredContributions.map((item, idx) => {
+                {filteredContributions.map((item) => {
                   const circle = circles.find((c) => c.circleId === item.circleId);
+                  const membership = memberships.find((m) => m.circleId === item.circleId && m.userId === item.memberId);
                   const isPaid = item.status === 'paid' || item.status === 'verified';
 
                   return (
@@ -225,15 +228,17 @@ export const ContributionsPage: React.FC = () => {
                             {memberName.charAt(0)}
                           </div>
                           <div>
-                            <span className="font-bold text-slate-900 block">{memberName}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">Pos #4</span>
+                            <span className="font-bold text-slate-900 block">{item.memberName || memberName}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {membership?.rotationPosition ? `Pos #${membership.rotationPosition}` : 'Member'}
+                            </span>
                           </div>
                         </div>
                       </td>
 
                       {/* Circle */}
                       <td className="py-4 px-4 font-bold text-slate-900">
-                        {circle?.circleName || 'Brixton Community Pardner #12'}
+                        {circle?.circleName || 'Community Savings Circle'}
                       </td>
 
                       {/* Amount */}

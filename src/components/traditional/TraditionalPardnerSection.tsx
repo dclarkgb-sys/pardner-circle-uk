@@ -61,6 +61,12 @@ export const TraditionalPardnerSection: React.FC<TraditionalPardnerSectionProps>
   const currentUserId = userProfile?.userId || '';
   const myObligation = circleObligations.find(o => o.memberId === currentUserId);
   const primaryCircle = circles[0];
+  const upcomingContribution = contributions.find(c => c.status === 'pending' || c.status === 'overdue');
+  const paidCount = contributions.filter(c => c.status === 'paid' || c.status === 'verified').length;
+  const computedCompletionRate = contributions.length > 0 ? Math.round((paidCount / contributions.length) * 100) : 0;
+  const outstandingAmount = contributions
+    .filter(c => c.status === 'pending' || c.status === 'overdue')
+    .reduce((sum, c) => sum + Number(c.amount || 0), 0);
 
   const hasSignedAgreement = signedAgreements.some(
     a => a.type === 'traditional_circle' && (a.userId === currentUserId || a.referenceId === primaryCircle?.circleId)
@@ -105,11 +111,11 @@ export const TraditionalPardnerSection: React.FC<TraditionalPardnerSectionProps>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
-            onClick={() => onPayNow()}
+            onClick={() => onPayNow(upcomingContribution)}
             className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer min-h-[44px]"
           >
             <CreditCard className="w-4 h-4" />
-            <span>Make Contribution (£200)</span>
+            <span>{upcomingContribution ? `Make Contribution (£${upcomingContribution.amount})` : 'Make Contribution'}</span>
           </button>
           <button
             onClick={onViewSchedule}
@@ -131,14 +137,14 @@ export const TraditionalPardnerSection: React.FC<TraditionalPardnerSectionProps>
               Remaining Obligation
             </span>
             <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Good Standing
+              <CheckCircle2 className="w-3.5 h-3.5" /> {myObligation ? 'Active Obligation' : 'Clear'}
             </span>
           </div>
           <div className="text-2xl font-extrabold text-slate-900">
-            £{(myObligation?.postPayoutObligationRemaining ?? 750).toLocaleString()}
+            £{(myObligation?.postPayoutObligationRemaining ?? 0).toLocaleString()}
           </div>
           <p className="text-xs text-slate-500 font-medium">
-            £{(myObligation?.totalPaid ?? 1250).toLocaleString()} paid of £{(myObligation?.totalPledged ?? 2000).toLocaleString()} pledged
+            £{(myObligation?.totalPaid ?? 0).toLocaleString()} paid of £{(myObligation?.totalPledged ?? 0).toLocaleString()} pledged
           </p>
         </div>
 
@@ -223,15 +229,15 @@ export const TraditionalPardnerSection: React.FC<TraditionalPardnerSectionProps>
           </div>
 
           {/* Audit Trail */}
-          <AuditTrailCard circleName={primaryCircle?.circleName || 'Brixton Community Pardner #12'} />
+          <AuditTrailCard circleName={primaryCircle?.circleName || 'No Active Circle'} />
 
           {/* Tier 3 Organiser Section */}
           <OrganiserDashboardSection
             totalCircles={summary.activeCircles}
-            totalMembers={10}
-            completionRate={80}
-            outstandingContributions={0}
-            trustScore={96}
+            totalMembers={memberships.length}
+            completionRate={computedCompletionRate}
+            outstandingContributions={outstandingAmount}
+            trustScore={primaryCircle?.healthScore ?? 0}
             onInviteMember={() => navigate('/app/create')}
           />
         </div>
@@ -239,8 +245,8 @@ export const TraditionalPardnerSection: React.FC<TraditionalPardnerSectionProps>
         {/* Right 1 Col: Health & Community Activity */}
         <div className="space-y-6">
           <CircleHealthExpandedCard
-            trustScore={94}
-            circleName={primaryCircle?.circleName || 'Brixton Community Pardner #12'}
+            trustScore={primaryCircle?.healthScore ?? 0}
+            circleName={primaryCircle?.circleName || 'No Active Circle'}
           />
 
           <CircleFeed />

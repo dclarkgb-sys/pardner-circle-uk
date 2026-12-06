@@ -69,7 +69,7 @@ export const PaymentHistoryPage: React.FC = () => {
   const failedCount = (contributions || []).filter((c) => c.status === 'overdue' || c.status === 'late').length;
   const completedCount = (contributions || []).filter((c) => c.status === 'paid' || c.status === 'verified').length;
   const totalAttempts = completedCount + failedCount;
-  const successRate = totalAttempts > 0 ? Math.round((completedCount / totalAttempts) * 100) : 100;
+  const successRate = totalAttempts > 0 ? Math.round((completedCount / totalAttempts) * 100) : 0;
 
   const handleReceipt = (t: typeof transactions[0]) => {
     const circle = circles.find((c) => c.circleId === t.circleId);
@@ -103,7 +103,7 @@ export const PaymentHistoryPage: React.FC = () => {
           value={`£${totalContributed.toLocaleString()}`}
           subtitle="Across active circles"
           icon={CreditCard}
-          trend={{ value: `${successRate}% on-time`, positive: successRate >= 90 }}
+          trend={totalAttempts > 0 ? { value: `${successRate}% on-time`, positive: successRate >= 90 } : undefined}
         />
         <StatCard
           title="Total Payouts Received"
@@ -114,7 +114,7 @@ export const PaymentHistoryPage: React.FC = () => {
         <StatCard
           title="Success Rate"
           value={`${successRate}%`}
-          subtitle={failedCount === 0 ? 'Zero failed transactions' : `${failedCount} overdue/late item(s)`}
+          subtitle={totalAttempts === 0 ? 'No transactions recorded yet' : failedCount === 0 ? 'Zero failed transactions' : `${failedCount} overdue/late item(s)`}
           icon={ShieldCheck}
           highlight={true}
         />

@@ -125,8 +125,8 @@ export const Hero: React.FC<Props> = ({ onRegisterClick, onExploreClick }) => {
 
           {/* Circle Admin Dashboard Quick Link */}
           <div className="pt-3 flex justify-center">
-            <a
-              href="/circle/circle-1/admin"
+            <Link
+              href="/app/admin"
               className="w-full max-w-md p-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-amber-500/30 shadow-lg transition flex items-start gap-3 text-left group"
             >
               <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl group-hover:bg-emerald-500/30 transition shrink-0 mt-0.5">
@@ -141,7 +141,7 @@ export const Hero: React.FC<Props> = ({ onRegisterClick, onExploreClick }) => {
                   Manage members • Approvals • Rotation order • Receipts • Compliance logs
                 </div>
               </div>
-            </a>
+            </Link>
           </div>
 
           {/* Key Feature Bullets */}

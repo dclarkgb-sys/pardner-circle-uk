@@ -352,7 +352,7 @@ export const CreateCirclePage: React.FC = () => {
               <textarea
                 value={inviteEmails}
                 onChange={(e) => setInviteEmails(e.target.value)}
-                placeholder="Enter member email addresses separated by commas (e.g. sarah@example.com, michael@example.com)"
+                placeholder="Enter member email addresses separated by commas (e.g. name1@domain.co.uk, name2@domain.co.uk)"
                 rows={3}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-emerald-600 outline-none resize-none"
               />
@@ -416,7 +416,7 @@ export const CreateCirclePage: React.FC = () => {
 
             <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
-                onClick={() => navigate(`/app/circles/${createdCircleId || 'circle_brixton_01'}`)}
+                onClick={() => navigate(createdCircleId ? `/app/circles/${createdCircleId}` : '/app/circles')}
                 className="py-3 px-6 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
               >
                 Go to Circle Dashboard

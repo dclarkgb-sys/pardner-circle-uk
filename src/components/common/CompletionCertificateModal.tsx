@@ -100,16 +100,16 @@ export const CompletionCertificateModal: React.FC<Props> = ({ circle, userProfil
               </div>
               <div>
                 <span className="text-[10px] text-slate-500 uppercase font-bold block">Completion Date</span>
-                <strong className="text-amber-800 font-bold block">{circle.endDate || 'October 2026'}</strong>
+                <strong className="text-amber-800 font-bold block">{circle.endDate || 'Pending Completion'}</strong>
               </div>
             </div>
 
             {/* Signatures */}
             <div className="pt-6 border-t border-slate-200 grid grid-cols-2 gap-6 text-xs relative z-10">
               <div className="space-y-1 text-left">
-                <span className="font-serif font-bold text-slate-900 block">{circle.administratorName || 'Aisha Okonkwo'}</span>
+                <span className="font-serif font-bold text-slate-900 block">{circle.administratorName || 'Circle Organiser'}</span>
                 <span className="text-[10px] text-slate-500 block">Circle Organiser</span>
-                <span className="text-[9px] text-emerald-800 font-bold block">🏅 Elite Organiser</span>
+                <span className="text-[9px] text-emerald-800 font-bold block">Verified Organiser</span>
               </div>
               <div className="space-y-1 text-right">
                 <span className="font-serif font-bold text-slate-900 block">Pardner Circle UK • Platform Owner</span>

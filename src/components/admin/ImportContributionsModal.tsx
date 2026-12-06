@@ -58,6 +58,7 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
   const [filterMode, setFilterMode] = useState<'all' | 'valid' | 'invalid'>('all');
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -253,11 +254,12 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
+    setUploadError(null);
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
 
     if (!file.name.endsWith('.csv') && !file.type.includes('csv') && !file.type.includes('text')) {
-      alert('Please upload a valid CSV (.csv) spreadsheet file.');
+      setUploadError('Please upload a valid CSV (.csv) spreadsheet file.');
       return;
     }
 
@@ -272,6 +274,7 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
 
   const handlePasteProcess = () => {
     if (!pastedText.trim()) return;
+    setUploadError(null);
     setUploadedFileName('Pasted_CSV_Text.csv');
     parseCSVContent(pastedText);
   };
@@ -279,10 +282,8 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
   const handleDownloadSampleTemplate = () => {
     const csvHeader = 'Contribution ID,Circle ID,Member Name,Member ID,Amount (£),Due Date,Paid Date,Status,Payment Reference,Notes\n';
     const sampleRows = [
-      `cnt_imp_101,${circleId},Trevor Bailey,mem_trevor_01,200,2026-07-01,2026-06-28,verified,STRIPE-CH-883921,Verified via Stripe Auto-Debit`,
-      `cnt_imp_102,${circleId},Amara Okafor,mem_amara_02,200,2026-07-01,2026-07-01,paid,BANK-TXN-99120,Paid via Standing Order`,
-      `cnt_imp_103,${circleId},Kofi Mensah,mem_kofi_03,200,2026-07-01,2026-07-03,late,BANK-TXN-44210,Paid 2 days late via Faster Payments`,
-      `cnt_imp_104,${circleId},Siobhan Davies,mem_siobhan_04,200,2026-08-01,,pending,,Upcoming contribution round`
+      `cnt_imp_001,${circleId},Member One,mem_001,100,2026-09-01,2026-09-01,verified,BANK-REF-001,Verified payment`,
+      `cnt_imp_002,${circleId},Member Two,mem_002,100,2026-09-01,,pending,,Upcoming contribution round`,
     ].join('\n');
 
     const fullBlob = csvHeader + sampleRows;
@@ -463,6 +464,11 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                     Supports comma-separated values (.csv) exported from Excel, Google Sheets, or Bank Statements
                   </p>
                 </div>
+                {uploadError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold">
+                    {uploadError}
+                  </div>
+                )}
               </div>
             )}
 
@@ -472,7 +478,7 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                 <textarea
                   value={pastedText}
                   onChange={(e) => setPastedText(e.target.value)}
-                  placeholder={`Contribution ID, Member Name, Amount, Due Date, Paid Date, Status, Reference\n101, Kofi Mensah, 500, 2026-07-01, 2026-07-01, verified, BANK-REF-992\n102, Amara Okafor, 500, 2026-07-01, 2026-07-02, paid, BANK-REF-993`}
+                  placeholder={`Contribution ID, Member Name, Amount, Due Date, Paid Date, Status, Reference\n101, Member One, 100, 2026-09-01, 2026-09-01, verified, BANK-REF-001`}
                   rows={5}
                   className="w-full p-3 font-mono text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none text-slate-800 bg-slate-50 focus:bg-white"
                 />

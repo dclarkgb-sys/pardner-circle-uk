@@ -19,13 +19,14 @@ import {
   Layers,
   FileSpreadsheet
 } from 'lucide-react';
-import { Circle, Membership, Contribution, Payout } from '../../types';
+import { Circle, Membership, Contribution, Payout, AuditLog } from '../../types';
 
 interface Props {
   circle?: Circle;
   memberships: Membership[];
   contributions: Contribution[];
   payouts: Payout[];
+  auditLogs?: AuditLog[];
 }
 
 export interface ComplianceEvent {
@@ -47,6 +48,7 @@ export const ComplianceLogsView: React.FC<Props> = ({
   memberships,
   contributions,
   payouts,
+  auditLogs = [],
 }) => {
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [selectedActionType, setSelectedActionType] = useState<string>('all');
@@ -54,112 +56,82 @@ export const ComplianceLogsView: React.FC<Props> = ({
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [exportToast, setExportToast] = useState<string | null>(null);
 
-  // Comprehensive compliance events database for this circle
-  const defaultEvents: ComplianceEvent[] = useMemo(() => [
-    {
-      id: 'cmp_101',
-      timestamp: '2026-08-03 14:22:10',
-      category: 'KYC_AML',
-      actionType: 'KYC Verification',
-      title: 'Organiser Identity & UK AML Check Verified',
-      memberName: 'Aisha Okonkwo',
-      memberId: 'usr-102',
-      details: 'Aisha Okonkwo verified via UK Passport & Proof of Address. Passed Experian AML check.',
-      severity: 'verified',
-      actor: 'Organiser Compliance Engine',
-      auditHash: '8f4b29c01824a73e',
-    },
-    {
-      id: 'cmp_102',
-      timestamp: '2026-08-02 09:15:00',
-      category: 'MEMBER_APPROVAL',
-      actionType: 'Agreement Signed',
-      title: 'Member Approved & Signed Circle Charter',
-      memberName: 'Trevor Bailey',
-      memberId: 'usr-101',
-      details: 'Trevor Bailey signed Pardner Circle UK Constitution v2026.1 digitally with verified biometric ID.',
-      severity: 'verified',
-      actor: 'System Governance',
-      auditHash: '992a7cc44e112d8a',
-    },
-    {
-      id: 'cmp_103',
-      timestamp: '2026-08-01 18:30:45',
-      category: 'PAYMENT_AUDIT',
-      actionType: 'Payment Reconciliation',
-      title: 'Contribution Ledger Audit Completed',
-      memberName: 'Grace Taylor',
-      memberId: 'usr-103',
-      details: '£200 monthly contribution from Grace Taylor matched against UK Faster Payments reference FP-GRACE-881.',
-      severity: 'verified',
-      actor: 'Ledger Audit Bot',
-      auditHash: '5b839aa102c77f09',
-    },
-    {
-      id: 'cmp_104',
-      timestamp: '2026-07-31 11:05:12',
-      category: 'PAYOUT_DISBURSAL',
-      actionType: 'Hand Disbursal',
-      title: 'Stripe Payout Authorized for Member Hand',
-      memberName: 'Hannah Clarke',
-      memberId: 'usr-104',
-      details: 'Payout ref po_881920 (£2,000) disbursed to Hannah Clarke via direct UK bank account transfer.',
-      severity: 'verified',
-      actor: 'Stripe Settlement API',
-      auditHash: '3e11a9c40b82f641',
-    },
-    {
-      id: 'cmp_105',
-      timestamp: '2026-07-28 16:40:00',
-      category: 'AGREEMENT',
-      actionType: 'Rules Locked',
-      title: 'Circle Rotation Rules & Positions Certified',
-      memberName: 'All Members',
-      details: 'Fixed 10-position rotation schedule agreed by all members and locked to prevent unapproved reordering.',
-      severity: 'info',
-      actor: 'Aisha Okonkwo (Organiser)',
-      auditHash: '7c91fa0218de9021',
-    },
-    {
-      id: 'cmp_106',
-      timestamp: '2026-07-25 10:14:30',
-      category: 'KYC_AML',
-      actionType: 'Sanctions Screening',
-      title: 'UK HM Treasury Sanctions List Cleared',
-      memberName: 'Leroy Johnson',
-      memberId: 'usr-105',
-      details: 'Automated screening against UK OFSI and PEP databases completed with zero match alerts.',
-      severity: 'verified',
-      actor: 'Compliance Screening Bot',
-      auditHash: '1a84f32c918237e4',
-    },
-    {
-      id: 'cmp_107',
-      timestamp: '2026-07-22 15:45:00',
-      category: 'ROLE_CHANGE',
-      actionType: 'Role Assignment',
-      title: 'Assistant Moderator Permission Assigned',
-      memberName: 'Trevor Bailey',
-      memberId: 'usr-101',
-      details: 'Trevor Bailey granted assistant moderator permissions for recording cash handover confirmations.',
-      severity: 'info',
-      actor: 'Aisha Okonkwo (Organiser)',
-      auditHash: '42b910e199fa2312',
-    },
-    {
-      id: 'cmp_108',
-      timestamp: '2026-07-20 08:30:19',
-      category: 'PAYMENT_AUDIT',
-      actionType: 'Payment Reconciliation',
-      title: 'Bank Statement Hash Verification',
-      memberName: 'David Miller',
-      memberId: 'usr-106',
-      details: '£200 Faster Payment from David Miller verified with cryptographic match to bank reference.',
-      severity: 'verified',
-      actor: 'Ledger Audit Bot',
-      auditHash: '66c9a01f84b23891',
-    },
-  ], []);
+  // Derive compliance events from live Firestore records (empty when no real records exist)
+  const defaultEvents: ComplianceEvent[] = useMemo(() => {
+    const events: ComplianceEvent[] = [];
+
+    auditLogs.forEach((log) => {
+      events.push({
+        id: log.logId,
+        timestamp: log.timestamp || '',
+        category: 'ROLE_CHANGE',
+        actionType: log.action || 'Audit Event',
+        title: `${log.action} on ${log.targetResource}`,
+        memberName: log.actorName || 'Administrator',
+        memberId: log.actorId,
+        details: log.details || '',
+        severity: 'info',
+        actor: log.actorName || 'System',
+        auditHash: log.logId.slice(0, 16),
+      });
+    });
+
+    memberships
+      .filter((m) => !circle || m.circleId === circle.circleId)
+      .forEach((m) => {
+        events.push({
+          id: `cmp_mem_${m.membershipId || m.userId}`,
+          timestamp: m.joinedDate || '',
+          category: 'MEMBER_APPROVAL',
+          actionType: m.status === 'active' ? 'Member Approved' : 'Membership Pending',
+          title: `${m.userName || m.displayName || 'Member'} — ${m.status}`,
+          memberName: m.userName || m.displayName || m.userEmail || 'Member',
+          memberId: m.userId,
+          details: `Rotation position #${m.rotationPosition || '—'} • Hand date: ${m.handDate || 'TBD'}`,
+          severity: m.status === 'active' ? 'verified' : 'info',
+          actor: circle?.administratorName || 'Circle Organiser',
+          auditHash: (m.membershipId || m.userId || '').slice(0, 16),
+        });
+      });
+
+    contributions
+      .filter((c) => (!circle || c.circleId === circle.circleId) && (c.status === 'paid' || c.status === 'verified'))
+      .forEach((c) => {
+        events.push({
+          id: `cmp_cnt_${c.contributionId}`,
+          timestamp: c.paidDate || c.dueDate || '',
+          category: 'PAYMENT_AUDIT',
+          actionType: 'Payment Reconciliation',
+          title: `£${c.amount} Contribution ${c.status === 'verified' ? 'Verified' : 'Paid'}`,
+          memberName: c.memberName || 'Member',
+          memberId: c.memberId,
+          details: `Reference: ${c.paymentReference || 'Direct Transfer'}`,
+          severity: 'verified',
+          actor: 'Ledger Verification',
+          auditHash: c.contributionId.slice(0, 16),
+        });
+      });
+
+    payouts
+      .filter((p) => (!circle || p.circleId === circle.circleId) && p.status === 'paid')
+      .forEach((p) => {
+        events.push({
+          id: `cmp_pay_${p.payoutId}`,
+          timestamp: p.paidDate || p.scheduledDate || '',
+          category: 'PAYOUT_DISBURSAL',
+          actionType: 'Hand Disbursal',
+          title: `Hand Payout Disbursed (£${p.amount.toLocaleString()})`,
+          memberName: p.memberName || 'Member',
+          memberId: p.memberId,
+          details: `Scheduled hand date: ${p.scheduledDate || '—'}`,
+          severity: 'verified',
+          actor: 'Settlement Engine',
+          auditHash: p.payoutId.slice(0, 16),
+        });
+      });
+
+    return events;
+  }, [auditLogs, memberships, contributions, payouts, circle]);
 
   // Distinct Action Types for dropdown/filter
   const availableActionTypes = useMemo(() => {
@@ -321,7 +293,9 @@ export const ComplianceLogsView: React.FC<Props> = ({
           </div>
           <div>
             <span className="text-[10px] uppercase font-bold text-emerald-900 block">Identity Verification</span>
-            <span className="font-bold text-slate-900 text-sm">100% KYC Passed</span>
+            <span className="font-bold text-slate-900 text-sm">
+              {memberships.length > 0 ? `${memberships.length} Enrolled` : 'No Members Yet'}
+            </span>
           </div>
         </div>
 
@@ -331,7 +305,9 @@ export const ComplianceLogsView: React.FC<Props> = ({
           </div>
           <div>
             <span className="text-[10px] uppercase font-bold text-slate-500 block">Rules Agreement</span>
-            <span className="font-bold text-slate-900 text-sm">Signed & Locked</span>
+            <span className="font-bold text-slate-900 text-sm">
+              {circle?.rulesAgreement ? 'Signed & Locked' : 'Pending Circle'}
+            </span>
           </div>
         </div>
 
@@ -475,17 +451,23 @@ export const ComplianceLogsView: React.FC<Props> = ({
             <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
               <Search className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-bold text-slate-900">No matching compliance logs found</h4>
+            <h4 className="text-sm font-bold text-slate-900">
+              {defaultEvents.length === 0 ? 'No compliance logs recorded yet' : 'No matching compliance logs found'}
+            </h4>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              No audit records matched your filter criteria for "{searchTerm || selectedActionType || selectedMember}". Try resetting your search filters.
+              {defaultEvents.length === 0
+                ? 'Audit events will appear automatically as members join, verify KYC, make contributions, and receive payouts.'
+                : 'No audit records matched your current filter criteria. Try resetting your search filters.'}
             </p>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="py-2 px-4 bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
-            >
-              Reset Search & Filters
-            </button>
+            {isFiltered && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="py-2 px-4 bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
+              >
+                Reset Search & Filters
+              </button>
+            )}
           </div>
         ) : (
           <table className="w-full text-left text-xs border-collapse">

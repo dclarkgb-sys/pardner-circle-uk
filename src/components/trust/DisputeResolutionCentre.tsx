@@ -21,7 +21,7 @@ interface Props {
 
 export const INITIAL_TICKETS: SupportTicket[] = [];
 
-export const DisputeResolutionCentre: React.FC<Props> = ({ userEmail = 'member@example.com', userName = 'Valued Member' }) => {
+export const DisputeResolutionCentre: React.FC<Props> = ({ userEmail = '', userName = 'Verified Member' }) => {
   const { userProfile, currentUser } = useAuth();
   const [tickets, setTickets] = useState<SupportTicket[]>(INITIAL_TICKETS);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -30,26 +30,27 @@ export const DisputeResolutionCentre: React.FC<Props> = ({ userEmail = 'member@e
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState<SupportTicketCategory>('payment_issue');
   const [message, setMessage] = useState('');
-  const [circleName, setCircleName] = useState('London Entrepreneurs Pot');
+  const [circleName, setCircleName] = useState('');
   const [evidenceFileName, setEvidenceFileName] = useState<string | null>(null);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject || !message) return;
+    const uid = userProfile?.userId || currentUser?.uid;
+    if (!uid || !subject || !message) return;
 
     const newTicket: SupportTicket = {
       ticketId: `TICK-${Math.floor(1000 + Math.random() * 9000)}`,
-      userId: userProfile?.userId || currentUser?.uid || 'user_guest',
-      userName,
-      userEmail,
+      userId: uid,
+      userName: userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : userName,
+      userEmail: userProfile?.email || currentUser?.email || userEmail,
       subject,
       category,
       message,
       status: 'open',
       createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
       circleName,
-      evidenceUrl: evidenceFileName ? `https://storage.pardnercircle.uk/evidence/${evidenceFileName}` : undefined
+      evidenceUrl: evidenceFileName ? `evidence://${evidenceFileName}` : undefined
     };
 
     setTickets([newTicket, ...tickets]);

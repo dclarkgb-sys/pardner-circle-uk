@@ -50,7 +50,7 @@ export const DocumentViewerModal: React.FC<Props> = ({ document, onClose }) => {
     } else if (document.documentId === 'doc_agreement' || document.title.includes('Agreement')) {
       fileContent += `PARDNER CIRCLE UK - MEMBER AGREEMENT\n\n`;
       fileContent += `1. INTRODUCTION\nSets out terms and conditions for participation in a Pardner Circle UK savings circle.\n\n`;
-      fileContent += `2. MEMBER DETAILS & CONTRIBUTION AGREEMENT\nCircle Name: ${document.circleName || 'London Entrepreneurs Pot'}\nContribution Amount: £50 / Weekly\n\n`;
+      fileContent += `2. MEMBER DETAILS & CONTRIBUTION AGREEMENT\nCircle Name: ${document.circleName || 'Community Savings Circle'}\nContribution Schedule: Assigned per Circle Charter\n\n`;
       fileContent += `3. THE HAND PAYMENT & ROTATION ORDER\nReceiving a Hand does not remove responsibility to continue making future contributions until the Circle completes.\n\n`;
       fileContent += `4. MEMBER RESPONSIBILITIES\n- Make payments on time\n- Provide accurate information\n- Communicate payment difficulties promptly\n- Maintain confidentiality\n\n`;
       fileContent += `5. LATE OR MISSED PAYMENTS\nMust notify Circle Administrator/Banker immediately. Member remains responsible for outstanding contributions.\n\n`;
@@ -256,10 +256,10 @@ export const DocumentViewerModal: React.FC<Props> = ({ document, onClose }) => {
                     2. MEMBER & CIRCLE DETAILS
                   </h3>
                   <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-[11px]">
-                    <div><span>Circle Name:</span> <strong className="text-slate-900">{document.circleName || 'London Entrepreneurs Pot'}</strong></div>
-                    <div><span>Contribution Amount:</span> <strong className="text-emerald-800 font-bold">£50 / Weekly</strong></div>
-                    <div><span>Hand Amount:</span> <strong className="text-amber-700 font-bold">£500</strong></div>
-                    <div><span>Payment Schedule:</span> <strong className="text-slate-900">10 Weeks</strong></div>
+                    <div><span>Circle Name:</span> <strong className="text-slate-900">{document.circleName || 'Community Savings Circle'}</strong></div>
+                    <div><span>Contribution Amount:</span> <strong className="text-emerald-800 font-bold">Assigned per Circle Charter</strong></div>
+                    <div><span>Hand Amount:</span> <strong className="text-amber-700 font-bold">Calculated per Rotation</strong></div>
+                    <div><span>Payment Schedule:</span> <strong className="text-slate-900">Per Circle Schedule</strong></div>
                   </div>
                 </div>
 
@@ -297,7 +297,7 @@ export const DocumentViewerModal: React.FC<Props> = ({ document, onClose }) => {
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] space-y-2">
                     <span className="font-bold text-slate-700 block">Member Signature</span>
                     <div className="h-8 border-b border-dashed border-slate-400 font-serif italic text-slate-800 flex items-end pb-1">
-                      Aisha Member (Digitally Signed)
+                      {document.userName ? `${document.userName} (Digitally Signed)` : 'Verified Member (Digitally Signed)'}
                     </div>
                     <span className="text-[10px] text-slate-400">Date: {document.createdDate}</span>
                   </div>

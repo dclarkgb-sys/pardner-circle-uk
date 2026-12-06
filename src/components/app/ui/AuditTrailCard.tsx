@@ -1,7 +1,6 @@
 import React from 'react';
 import { FileCheck2, CheckCircle2, Hash, ArrowUpRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../context/AuthContext';
 import { formatAuditDateParts } from '../../../utils/dateUtils';
 
 export interface AuditEntry {
@@ -21,49 +20,13 @@ interface AuditTrailCardProps {
 }
 
 export const AuditTrailCard: React.FC<AuditTrailCardProps> = ({
-  entries,
+  entries = [],
 }) => {
   const navigate = useNavigate();
-  const { userProfile, currentUser } = useAuth();
-
-  const memberName = userProfile?.firstName
-    ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim()
-    : currentUser?.displayName || 'Verified Member';
 
   const rawEntries: AuditEntry[] = Array.isArray(entries)
     ? entries.filter((e): e is AuditEntry => Boolean(e && e.id))
-    : [
-        {
-          id: 'audit-3',
-          date: '10 Aug',
-          formattedDate: '10 August 2026',
-          action: 'Hand Allocation Confirmed',
-          details: `Lump sum position assigned to ${memberName} for scheduled rotation`,
-          hash: '0x8b3e...941a',
-          actor: 'Smart Rotation Engine',
-          status: 'confirmed',
-        },
-        {
-          id: 'audit-2',
-          date: '03 Aug',
-          formattedDate: '03 August 2026',
-          action: 'Contribution Received',
-          details: 'Instalment confirmed via secure Stripe payment intent',
-          hash: '0x4d12...a90c',
-          actor: memberName,
-          status: 'verified',
-        },
-        {
-          id: 'audit-1',
-          date: '01 Aug',
-          formattedDate: '01 August 2026',
-          action: 'Circle Agreement Signed',
-          details: 'Charter accepted and digital signature appended with AML/FCA mutual aid terms',
-          hash: '0x1c8f...e33b',
-          actor: memberName,
-          status: 'verified',
-        },
-      ];
+    : [];
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">

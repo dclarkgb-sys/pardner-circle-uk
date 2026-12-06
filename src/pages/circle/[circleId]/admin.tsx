@@ -30,7 +30,7 @@ type Member = {
 
 export default function CircleAdminDashboardPage({ params }: Params = {}) {
   const routerParams = useParams<{ circleId: string }>();
-  const circleId = params?.circleId || routerParams.circleId || "circle-1";
+  const circleId = params?.circleId || routerParams.circleId || "";
 
   const [loading, setLoading] = useState(true);
   const [roleInfo, setRoleInfo] = useState<{ isMember: boolean; isCircleAdmin: boolean }>({
@@ -47,6 +47,10 @@ export default function CircleAdminDashboardPage({ params }: Params = {}) {
   const [announcementStatus, setAnnouncementStatus] = useState<string | null>(null);
 
   const fetchMembersAndRoles = useCallback(async () => {
+    if (!circleId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const roleRes = await useCircleRole(circleId);
@@ -63,7 +67,7 @@ export default function CircleAdminDashboardPage({ params }: Params = {}) {
           id: d.id,
           role: (d.data().role as string) ?? "member",
           name: d.data().name || d.data().displayName,
-          email: d.data().email || `${d.id}@example.co.uk`,
+          email: d.data().email || "",
         }));
         setMembers(fetchedMembers);
       }
@@ -82,7 +86,7 @@ export default function CircleAdminDashboardPage({ params }: Params = {}) {
     const memberId = typeof memberOrId === "string" ? memberOrId : memberOrId.id;
     const targetMember = typeof memberOrId === "string" ? members.find((m) => m.id === memberId) : memberOrId;
     const memberName = targetMember?.name || memberId;
-    const memberEmail = targetMember?.email || `${memberId}@example.co.uk`;
+    const memberEmail = targetMember?.email || "";
     const oldRole = targetMember?.role || "member";
 
     setActionLoading(memberId);
@@ -94,15 +98,17 @@ export default function CircleAdminDashboardPage({ params }: Params = {}) {
         prev.map((m) => (m.id === memberId ? { ...m, role: "admin" } : m))
       );
 
-      // Trigger Email Notification via Cloud Function / Firestore Trigger
-      await sendRoleChangeEmailNotification({
-        userId: memberId,
-        userEmail: memberEmail,
-        userName: memberName,
-        circleId,
-        newRole: "admin",
-        oldRole,
-      });
+      // Trigger Email Notification only when member has a valid email address
+      if (memberEmail) {
+        await sendRoleChangeEmailNotification({
+          userId: memberId,
+          userEmail: memberEmail,
+          userName: memberName,
+          circleId,
+          newRole: "admin",
+          oldRole,
+        });
+      }
     } catch (err) {
       console.error("Failed to promote member:", err);
     } finally {
@@ -114,7 +120,7 @@ export default function CircleAdminDashboardPage({ params }: Params = {}) {
     const memberId = typeof memberOrId === "string" ? memberOrId : memberOrId.id;
     const targetMember = typeof memberOrId === "string" ? members.find((m) => m.id === memberId) : memberOrId;
     const memberName = targetMember?.name || memberId;
-    const memberEmail = targetMember?.email || `${memberId}@example.co.uk`;
+    const memberEmail = targetMember?.email || "";
     const oldRole = targetMember?.role || "admin";
 
     setActionLoading(memberId);
@@ -126,15 +132,17 @@ export default function CircleAdminDashboardPage({ params }: Params = {}) {
         prev.map((m) => (m.id === memberId ? { ...m, role: "member" } : m))
       );
 
-      // Trigger Email Notification via Cloud Function / Firestore Trigger
-      await sendRoleChangeEmailNotification({
-        userId: memberId,
-        userEmail: memberEmail,
-        userName: memberName,
-        circleId,
-        newRole: "member",
-        oldRole,
-      });
+      // Trigger Email Notification only when member has a valid email address
+      if (memberEmail) {
+        await sendRoleChangeEmailNotification({
+          userId: memberId,
+          userEmail: memberEmail,
+          userName: memberName,
+          circleId,
+          newRole: "member",
+          oldRole,
+        });
+      }
     } catch (err) {
       console.error("Failed to demote member:", err);
     } finally {
@@ -149,11 +157,13 @@ export default function CircleAdminDashboardPage({ params }: Params = {}) {
     setAnnouncementStatus(null);
 
     try {
-      const recipients = members.map((m) => ({
-        userId: m.id,
-        email: m.email || `${m.id}@example.co.uk`,
-        name: m.name,
-      }));
+      const recipients = members
+        .filter((m) => Boolean(m.email))
+        .map((m) => ({
+          userId: m.id,
+          email: m.email!,
+          name: m.name,
+        }));
 
       await sendAnnouncementEmailNotification({
         circleId,
@@ -176,6 +186,14 @@ export default function CircleAdminDashboardPage({ params }: Params = {}) {
   async function postAnnouncement(e: React.FormEvent) {
     e.preventDefault();
     await handleSendAnnouncement(announcementTitle, announcementContent);
+  }
+
+  if (!circleId) {
+    return (
+      <div className="p-6 text-slate-300 bg-slate-900/80 rounded-xl m-4 border border-slate-800 text-sm">
+        No circle selected. Choose a circle you administer from your dashboard.
+      </div>
+    );
   }
 
   if (loading) {

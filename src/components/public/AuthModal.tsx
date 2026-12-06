@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, User, ShieldCheck, ArrowRight, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
+import { X, Lock, Mail, User, ArrowRight, AlertCircle, CheckCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Logo } from '../common/Logo';
-import { UserRole } from '../../types';
 
 interface Props {
   initialMode?: 'login' | 'register';
@@ -18,7 +17,6 @@ export const AuthModal: React.FC<Props> = ({ initialMode = 'login', onClose, onS
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [selectedRole, setSelectedRole] = useState<UserRole>('Member');
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +35,7 @@ export const AuthModal: React.FC<Props> = ({ initialMode = 'login', onClose, onS
         onClose();
       } else if (mode === 'register') {
         if (!firstName.trim()) throw new Error('First name is required');
-        await signupWithEmail(email, password, firstName, lastName, selectedRole);
+        await signupWithEmail(email, password, firstName, lastName, 'Member');
         onSuccess();
         onClose();
       } else if (mode === 'forgot') {
@@ -90,35 +88,13 @@ export const AuthModal: React.FC<Props> = ({ initialMode = 'login', onClose, onS
           </h3>
           <p className="text-slate-400 text-xs mt-1">
             {mode === 'login' && 'Sign in to access your circle rotations & payments'}
-            {mode === 'register' && 'Create your account to join or organise trusted circles'}
+            {mode === 'register' && 'Create a verified account to join or organise savings circles'}
             {mode === 'forgot' && 'Enter your email address to receive reset instructions'}
           </p>
         </div>
 
         {/* Form Body */}
         <div className="p-6 space-y-4 text-slate-900">
-
-          {mode === 'login' && (
-            <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-2xl text-xs space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" /> Platform Owner Login:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail('admin@pardnercircleuk.com');
-                    setPassword('admin123456');
-                  }}
-                  className="text-[10px] bg-amber-600 hover:bg-amber-700 text-white font-bold px-2 py-0.5 rounded transition"
-                >
-                  Quick Fill Admin
-                </button>
-              </div>
-              <p className="font-mono text-slate-800 text-[11px]">Email: admin@pardnercircleuk.com</p>
-              <p className="pcuk-compliance text-[10px] text-slate-500 mb-0">Platform Owner: Pardner Circle UK | Phone: 07303 022024</p>
-            </div>
-          )}
 
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
@@ -148,7 +124,7 @@ export const AuthModal: React.FC<Props> = ({ initialMode = 'login', onClose, onS
                         required
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="Jane"
+                        placeholder="First name"
                         className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                       />
                     </div>
@@ -159,41 +135,14 @@ export const AuthModal: React.FC<Props> = ({ initialMode = 'login', onClose, onS
                       type="text"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
-                      placeholder="Campbell"
+                      placeholder="Last name"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                     />
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Account Purpose / Role</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRole('Member')}
-                      className={`p-2.5 text-xs rounded-xl border text-left font-medium transition ${
-                        selectedRole === 'Member' 
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600' 
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span className="font-bold block">Circle Member</span>
-                      <span className="text-[10px] text-slate-500 block">Join existing circles</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedRole('Circle Administrator')}
-                      className={`p-2.5 text-xs rounded-xl border text-left font-medium transition ${
-                        selectedRole === 'Circle Administrator' 
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600' 
-                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span className="font-bold block">Circle Organiser</span>
-                      <span className="text-[10px] text-slate-500 block">Create & manage circles</span>
-                    </button>
-                  </div>
-                </div>
+                <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                  All accounts register as verified Members. Once signed in, you can join existing circles or create your own.
+                </p>
               </>
             )}
 
@@ -206,7 +155,7 @@ export const AuthModal: React.FC<Props> = ({ initialMode = 'login', onClose, onS
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.co.uk"
+                  placeholder="name@domain.co.uk"
                   className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                 />
               </div>

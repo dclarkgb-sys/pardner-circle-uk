@@ -106,29 +106,7 @@ export async function verifyAuth(
     req.userId = decodedToken.uid;
 
     return next();
-  } catch (err: any) {
-    // Non-production fallback for development mock tokens
-    if (process.env.NODE_ENV !== 'production' && token.startsWith('dev_mock_token_')) {
-      const mockUid = token.replace('dev_mock_token_', '');
-      const mockUser = {
-        uid: mockUid,
-        email: `${mockUid}@pardnercircleuk.com`,
-        name: 'Verified Member',
-        aud: 'dev',
-        auth_time: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 3600,
-        firebase: { identities: {}, sign_in_provider: 'custom' },
-        iat: Math.floor(Date.now() / 1000),
-        iss: 'dev',
-        sub: mockUid
-      } as AuthenticatedUser;
-
-      req.user = mockUser;
-      req.uid = mockUid;
-      req.userId = mockUid;
-      return next();
-    }
-
+  } catch (_err: any) {
     return res.status(401).json({
       error: 'INVALID_TOKEN',
       message: 'Invalid or expired Firebase authentication token.'

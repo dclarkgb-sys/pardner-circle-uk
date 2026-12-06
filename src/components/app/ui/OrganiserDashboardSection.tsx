@@ -12,11 +12,11 @@ interface OrganiserDashboardProps {
 }
 
 export const OrganiserDashboardSection: React.FC<OrganiserDashboardProps> = ({
-  totalCircles = 1,
-  totalMembers = 10,
-  completionRate = 80,
+  totalCircles = 0,
+  totalMembers = 0,
+  completionRate = 0,
   outstandingContributions = 0,
-  trustScore = 96,
+  trustScore = 0,
   onInviteMember,
 }) => {
   const navigate = useNavigate();
@@ -35,7 +35,7 @@ export const OrganiserDashboardSection: React.FC<OrganiserDashboardProps> = ({
                 Organiser Dashboard
               </h3>
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-600/40">
-                Tier 3 Leadership
+                Organiser Console
               </span>
             </div>
             <p className="text-xs text-slate-400">
@@ -73,7 +73,9 @@ export const OrganiserDashboardSection: React.FC<OrganiserDashboardProps> = ({
           <span className="text-xl sm:text-2xl font-extrabold text-white tabular-nums block mt-1">
             {totalCircles}
           </span>
-          <span className="text-[11px] text-emerald-400 font-medium block mt-0.5">Active & In Good Standing</span>
+          <span className="text-[11px] text-emerald-400 font-medium block mt-0.5">
+            {totalCircles === 0 ? 'No circles created yet' : 'Active & In Good Standing'}
+          </span>
         </div>
 
         {/* Metric 2: Total Members */}
@@ -82,7 +84,9 @@ export const OrganiserDashboardSection: React.FC<OrganiserDashboardProps> = ({
           <span className="text-xl sm:text-2xl font-extrabold text-white tabular-nums block mt-1">
             {totalMembers}
           </span>
-          <span className="text-[11px] text-slate-400 font-medium block mt-0.5">100% ID Verified</span>
+          <span className="text-[11px] text-slate-400 font-medium block mt-0.5">
+            {totalMembers === 0 ? 'No members joined yet' : 'Verified Participants'}
+          </span>
         </div>
 
         {/* Metric 3: Completion Rate */}
@@ -91,7 +95,9 @@ export const OrganiserDashboardSection: React.FC<OrganiserDashboardProps> = ({
           <span className="text-xl sm:text-2xl font-extrabold text-white tabular-nums block mt-1">
             {completionRate}%
           </span>
-          <span className="text-[11px] text-emerald-400 font-medium block mt-0.5">8 of 10 Rounds</span>
+          <span className="text-[11px] text-emerald-400 font-medium block mt-0.5">
+            {completionRate === 0 ? 'No rounds recorded yet' : 'Cycle Progress'}
+          </span>
         </div>
 
         {/* Metric 4: Outstanding Contributions */}
@@ -100,7 +106,9 @@ export const OrganiserDashboardSection: React.FC<OrganiserDashboardProps> = ({
           <span className="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums block mt-1">
             £{outstandingContributions.toFixed(2)}
           </span>
-          <span className="text-[11px] text-slate-400 font-medium block mt-0.5">Zero Arrears</span>
+          <span className="text-[11px] text-slate-400 font-medium block mt-0.5">
+            {outstandingContributions === 0 ? 'Zero Arrears' : 'Pending Settlement'}
+          </span>
         </div>
 
         {/* Metric 5: Trust Score */}
@@ -112,7 +120,9 @@ export const OrganiserDashboardSection: React.FC<OrganiserDashboardProps> = ({
             </span>
             <span className="text-xs text-slate-400">/ 100</span>
           </div>
-          <span className="text-[11px] text-amber-300 font-medium block mt-0.5">Exemplary Tier</span>
+          <span className="text-[11px] text-amber-300 font-medium block mt-0.5">
+            {trustScore === 0 ? 'Awaiting Activity' : trustScore >= 90 ? 'Exemplary Tier' : 'Active Standing'}
+          </span>
         </div>
       </div>
     </div>

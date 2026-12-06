@@ -9,7 +9,7 @@ interface Props {
   size?: 'sm' | 'md' | 'lg';
 }
 
-export const OrganiserBadge: React.FC<Props> = ({ tier = 'elite', completedCircles = 12, size = 'md' }) => {
+export const OrganiserBadge: React.FC<Props> = ({ tier = 'new', completedCircles = 0, size = 'md' }) => {
   const badgeConfig = {
     new: {
       label: 'New Organiser',
@@ -43,7 +43,7 @@ export const OrganiserBadge: React.FC<Props> = ({ tier = 'elite', completedCircl
     }
   };
 
-  const config = badgeConfig[tier] || badgeConfig.elite;
+  const config = badgeConfig[tier] || badgeConfig.new;
 
   if (size === 'sm') {
     return (

@@ -69,10 +69,10 @@ export const ReceiptLogsView: React.FC<Props> = ({
         user: currentUser || {
           userId: contribution.memberId,
           name: contribution.memberName || 'Circle Member',
-          email: 'admin@pardnercircleuk.com',
-          reliabilityScore: 98,
-          joinDate: '2026-01-01',
-          kycStatus: 'verified',
+          email: '',
+          reliabilityScore: 0,
+          joinDate: new Date().toISOString().slice(0, 10),
+          kycStatus: 'pending',
         },
       });
     } catch (err: any) {

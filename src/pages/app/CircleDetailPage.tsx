@@ -42,7 +42,7 @@ export const CircleDetailPage: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloadToast, setDownloadToast] = useState<string | null>(null);
 
-  const circle = (circleId ? circles.find((c) => c.circleId === circleId) : undefined) || circles[0];
+  const circle = circleId ? circles.find((c) => c.circleId === circleId) : circles[0];
 
   if (!circle) {
     return (
@@ -67,8 +67,13 @@ export const CircleDetailPage: React.FC = () => {
   const circleDocs = documents.filter((d) => d.circleId === circle.circleId);
 
   const totalRounds = circle.totalRounds || circle.maximumMembers || 10;
-  const currentRound = circle.currentRound || 1;
-  const completionPercentage = circle.completionPercentage || Math.round((currentRound / totalRounds) * 100);
+  const currentRound = circle.currentRound || (circlePayouts.filter((p) => p.status === 'paid').length + (circle.status === 'active' ? 1 : 0));
+  const completedRounds = circle.completedRounds ?? circlePayouts.filter((p) => p.status === 'paid').length;
+  const remainingRounds = Math.max(0, totalRounds - completedRounds);
+  const completionPercentage = circle.completionPercentage ?? Math.round((completedRounds / Math.max(1, totalRounds)) * 100);
+  const potValue = Number(circle.contributionAmount || 0) * Number(circle.maximumMembers || 0);
+  const myMembership = currentUser ? circleMembers.find((m) => m.userId === currentUser.uid) : undefined;
+  const nextScheduledPayout = circlePayouts.find((p) => p.status === 'scheduled' || p.status === 'pending');
 
   const memberFullName = userProfile?.firstName
     ? `${userProfile.firstName} ${userProfile.lastName || ''}`.trim()
@@ -91,7 +96,7 @@ export const CircleDetailPage: React.FC = () => {
       date: c.paidDate || c.dueDate || null,
       reference: c.paymentReference || `PCUK-${safeId.slice(-6).toUpperCase()}`,
       status: c.status === 'paid' || c.status === 'verified' ? 'Paid' : 'Recorded',
-      rotationPosition: undefined,
+      rotationPosition: myMembership?.rotationPosition,
     });
     setReceiptModalOpen(true);
   };
@@ -101,6 +106,48 @@ export const CircleDetailPage: React.FC = () => {
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
+
+  const sortedScheduleRounds =
+    circlePayouts.length > 0
+      ? [...circlePayouts]
+          .sort((a, b) => (a.scheduledDate || '').localeCompare(b.scheduledDate || ''))
+          .map((p, idx) => ({
+            pos: idx + 1,
+            name: p.memberName || (currentUser && p.memberId === currentUser.uid ? memberFullName : 'Assigned Member'),
+            amount: Number(p.amount || potValue),
+            date: p.scheduledDate,
+            status: p.status === 'paid' ? 'Completed' : p.status === 'on_hold' ? 'On Hold' : 'Scheduled',
+            isUser: Boolean(currentUser && p.memberId === currentUser.uid),
+          }))
+      : [...circleMembers]
+          .sort((a, b) => a.rotationPosition - b.rotationPosition)
+          .map((m) => ({
+            pos: m.rotationPosition,
+            name: m.userName || (currentUser && m.userId === currentUser.uid ? memberFullName : 'Member'),
+            amount: potValue,
+            date: m.handDate,
+            status: m.status === 'completed' ? 'Completed' : 'Scheduled',
+            isUser: Boolean(currentUser && m.userId === currentUser.uid),
+          }));
+
+  const activityEvents = [
+    ...circlePayouts.map((p) => ({
+      id: `payout-${p.payoutId}`,
+      title: p.status === 'paid' ? 'Hand Payout Disbursed' : 'Hand Payout Scheduled',
+      desc: `£${Number(p.amount || 0).toLocaleString()} allocated for ${p.memberName || 'circle member'}.`,
+      time: formatDisplayDate(p.completedDate || p.scheduledDate),
+      icon: CheckCircle2,
+      color: 'text-emerald-600 bg-emerald-50',
+    })),
+    ...circleContributions.map((c) => ({
+      id: `contr-${c.contributionId}`,
+      title: c.status === 'paid' || c.status === 'verified' ? 'Contribution Recorded' : 'Contribution Scheduled',
+      desc: `${c.memberName || memberFullName} — £${Number(c.amount || 0).toLocaleString()}${c.paymentReference ? ` (Ref: ${c.paymentReference})` : ''}.`,
+      time: formatDisplayDate(c.paidDate || c.dueDate),
+      icon: CreditCard,
+      color: 'text-blue-600 bg-blue-50',
+    })),
+  ];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
@@ -125,10 +172,10 @@ export const CircleDetailPage: React.FC = () => {
               </span>
               <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                🟢 Healthy ({circle.circleHealthScore || 94}/100)
+                Healthy ({circle.circleHealthScore ?? 0}/100)
               </span>
               <span className="text-xs font-semibold text-slate-500">
-                Organised by {circle.administratorName || 'Aisha Okonkwo'}
+                Organised by {circle.administratorName || 'Circle Organiser'}
               </span>
             </div>
 
@@ -202,7 +249,7 @@ export const CircleDetailPage: React.FC = () => {
               { id: 'active', label: '4. ACTIVE' },
               { id: 'completed', label: '5. COMPLETED' },
               { id: 'archived', label: '6. ARCHIVED' },
-            ].map((step, idx) => {
+            ].map((step) => {
               const currentStatus = circle.status || 'active';
               const isCurrent = currentStatus === step.id || (currentStatus === 'open' && step.id === 'open');
               const isPast = (currentStatus === 'active' && ['open', 'ready', 'locked'].includes(step.id)) ||
@@ -261,8 +308,8 @@ export const CircleDetailPage: React.FC = () => {
 
           <div>
             <span className="text-xs text-slate-400 font-medium">Next Hand</span>
-            <div className="text-xl sm:text-2xl font-extrabold text-slate-900">
-              15 September
+            <div className="text-lg sm:text-xl font-extrabold text-slate-900">
+              {nextScheduledPayout ? formatDisplayDate(nextScheduledPayout.scheduledDate) : 'Pending'}
             </div>
           </div>
         </div>
@@ -272,7 +319,7 @@ export const CircleDetailPage: React.FC = () => {
           <ProgressBar
             value={completionPercentage}
             label={`Overall Circle Progress (${completionPercentage}%)`}
-            sublabel="8 completed rounds • 2 rounds remaining"
+            sublabel={`${completedRounds} completed rounds • ${remainingRounds} rounds remaining`}
             size="md"
             color="emerald"
           />
@@ -283,11 +330,11 @@ export const CircleDetailPage: React.FC = () => {
       <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto">
         {[
           { key: 'overview', label: 'Overview' },
-          { key: 'contributions', label: `Contributions (${circleContributions.length || 10})` },
+          { key: 'contributions', label: `Contributions (${circleContributions.length})` },
           { key: 'hands', label: 'Hand Schedule' },
-          { key: 'members', label: `Members (${circleMembers.length || 10})` },
+          { key: 'members', label: `Members (${circleMembers.length})` },
           { key: 'risk_radar', label: 'Predictive Risk Radar' },
-          { key: 'documents', label: `Documents (${circleDocs.length || 3})` },
+          { key: 'documents', label: `Documents (${circleDocs.length})` },
           { key: 'activity', label: 'Activity' },
         ].map((tab) => (
           <button
@@ -338,30 +385,40 @@ export const CircleDetailPage: React.FC = () => {
                   Your Assigned Hand
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">
-                  Position #4
+                  {myMembership ? `Position #${myMembership.rotationPosition}` : 'Pending Assignment'}
                 </span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-extrabold text-white">£2,000.00</span>
-                <span className="text-xs text-emerald-300 font-medium">Scheduled for 15 August 2026</span>
+                <span className="text-3xl sm:text-4xl font-extrabold text-white">
+                  £{potValue.toLocaleString()}.00
+                </span>
+                <span className="text-xs text-emerald-300 font-medium">
+                  {myMembership?.handDate
+                    ? `Scheduled for ${formatDisplayDate(myMembership.handDate)}`
+                    : 'Hand date allocated on rotation lock'}
+                </span>
               </div>
               <p className="text-xs text-slate-300">
-                You are on track to receive the full pot on Round 4. All previous 3 rounds were paid punctually.
+                {myMembership
+                  ? `You are assigned Position #${myMembership.rotationPosition} in ${circle.circleName}.`
+                  : 'Your rotation position will be confirmed once membership is finalised.'}
               </p>
             </div>
           </div>
 
           <div className="space-y-6">
             <HealthScoreCard
-              score={94}
-              status="excellent"
-              factors={{
-                contributionCompletionPct: 100,
-                paymentPunctualityPct: 96,
-                participationPct: 92,
-                organiserActivityPct: 100,
-                memberConfirmationsPct: 95,
-              }}
+              score={circle.circleHealthScore ?? 0}
+              status={circle.healthStatus || 'healthy'}
+              factors={
+                circle.calculationFactors || {
+                  contributionCompletionPct: 0,
+                  paymentPunctualityPct: 0,
+                  participationPct: 0,
+                  organiserActivityPct: 0,
+                  memberConfirmationsPct: 0,
+                }
+              }
             />
           </div>
         </div>
@@ -447,73 +504,68 @@ export const CircleDetailPage: React.FC = () => {
             <p className="text-xs text-slate-500">Sequential order of payouts for all {circle.maximumMembers} members</p>
           </div>
 
-          <div className="space-y-3">
-            {[
-              { pos: 1, name: 'Sarah Jenkins', amount: 2000, date: '15 May 2026', status: 'Completed' },
-              { pos: 2, name: 'Michael Osei', amount: 2000, date: '15 June 2026', status: 'Completed' },
-              { pos: 3, name: 'Grace Taylor', amount: 2000, date: '15 July 2026', status: 'Completed' },
-              { pos: 4, name: `${memberFullName} (YOU)`, amount: 2000, date: '15 August 2026', status: 'Scheduled (Current)', isUser: true },
-              { pos: 5, name: 'Aisha Okonkwo', amount: 2000, date: '15 September 2026', status: 'Upcoming' },
-              { pos: 6, name: 'Kofi Mensa', amount: 2000, date: '15 October 2026', status: 'Upcoming' },
-              { pos: 7, name: 'David Smith', amount: 2000, date: '15 November 2026', status: 'Upcoming' },
-              { pos: 8, name: 'Fatima Al-Sayed', amount: 2000, date: '15 December 2026', status: 'Upcoming' },
-              { pos: 9, name: 'Leroy Johnson', amount: 2000, date: '15 January 2027', status: 'Upcoming' },
-              { pos: 10, name: 'Hannah Clarke', amount: 2000, date: '15 February 2027', status: 'Upcoming' },
-            ].map((round) => (
-              <div
-                key={round.pos}
-                className={`p-4 rounded-xl border flex items-center justify-between transition ${
-                  round.isUser
-                    ? 'bg-amber-50/80 border-amber-300 ring-2 ring-amber-400/40 shadow-xs'
-                    : round.status === 'Completed'
-                    ? 'bg-slate-50 border-slate-200/80'
-                    : 'bg-white border-slate-200'
-                }`}
-              >
-                <div className="flex items-center gap-3.5">
-                  <div
-                    className={`w-9 h-9 rounded-xl font-bold text-xs flex items-center justify-center ${
-                      round.isUser
-                        ? 'bg-amber-400 text-slate-950'
-                        : round.status === 'Completed'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    #{round.pos}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className={`font-bold text-xs sm:text-sm ${round.isUser ? 'text-amber-950 font-extrabold' : 'text-slate-900'}`}>
-                        {round.name}
-                      </span>
-                      {round.isUser && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200 text-amber-950">
-                          Your Turn Next
-                        </span>
-                      )}
+          {sortedScheduleRounds.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
+              No rotation schedule generated yet. Positions are assigned once members join this circle.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {sortedScheduleRounds.map((round) => (
+                <div
+                  key={round.pos}
+                  className={`p-4 rounded-xl border flex items-center justify-between transition ${
+                    round.isUser
+                      ? 'bg-amber-50/80 border-amber-300 ring-2 ring-amber-400/40 shadow-xs'
+                      : round.status === 'Completed'
+                      ? 'bg-slate-50 border-slate-200/80'
+                      : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div
+                      className={`w-9 h-9 rounded-xl font-bold text-xs flex items-center justify-center ${
+                        round.isUser
+                          ? 'bg-amber-400 text-slate-950'
+                          : round.status === 'Completed'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      #{round.pos}
                     </div>
-                    <span className="text-[11px] text-slate-500 font-medium">{formatDisplayDate(round?.date)}</span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className={`font-bold text-xs sm:text-sm ${round.isUser ? 'text-amber-950 font-extrabold' : 'text-slate-900'}`}>
+                          {round.name}
+                        </span>
+                        {round.isUser && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200 text-amber-950">
+                            Your Hand
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-slate-500 font-medium">{formatDisplayDate(round.date)}</span>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="block font-extrabold text-sm text-slate-900">£{round.amount.toLocaleString()}</span>
+                    <span
+                      className={`text-[11px] font-semibold ${
+                        round.status === 'Completed'
+                          ? 'text-emerald-700'
+                          : round.isUser
+                          ? 'text-amber-800'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {round.status}
+                    </span>
                   </div>
                 </div>
-
-                <div className="text-right">
-                  <span className="block font-extrabold text-sm text-slate-900">£{round.amount}</span>
-                  <span
-                    className={`text-[11px] font-semibold ${
-                      round.status === 'Completed'
-                        ? 'text-emerald-700'
-                        : round.isUser
-                        ? 'text-amber-800'
-                        : 'text-slate-400'
-                    }`}
-                  >
-                    {round.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -522,7 +574,7 @@ export const CircleDetailPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Circle Members ({circleMembers.length || 10})</h3>
+              <h3 className="text-base font-bold text-slate-900">Circle Members ({circleMembers.length})</h3>
               <p className="text-xs text-slate-500">Verified members participating in this savings cycle</p>
             </div>
             <button
@@ -534,41 +586,44 @@ export const CircleDetailPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            {[
-              { name: 'Aisha Okonkwo', role: 'Circle Organiser', tier: 'tier3_organiser' as const, status: 'verified' as const, joined: '01 Jan 2026', pos: 5 },
-              { name: memberFullName, role: 'Member (You)', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '01 Jan 2026', pos: 4 },
-              { name: 'Sarah Jenkins', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '02 Jan 2026', pos: 1 },
-              { name: 'Michael Osei', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '02 Jan 2026', pos: 2 },
-              { name: 'Grace Taylor', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '03 Jan 2026', pos: 3 },
-              { name: 'Kofi Mensa', role: 'Member', tier: 'tier1_basic' as const, status: 'in_review' as const, joined: '03 Jan 2026', pos: 6 },
-              { name: 'David Smith', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '04 Jan 2026', pos: 7 },
-              { name: 'Fatima Al-Sayed', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '05 Jan 2026', pos: 8 },
-              { name: 'Leroy Johnson', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '05 Jan 2026', pos: 9 },
-              { name: 'Hannah Clarke', role: 'Member', tier: 'tier2_verified' as const, status: 'verified' as const, joined: '06 Jan 2026', pos: 10 },
-            ].map((m, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-emerald-800 text-amber-300 font-bold text-xs flex items-center justify-center">
-                    {m.name.charAt(0)}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-slate-900">{m.name}</span>
-                      <KycBadge status={m.status} tier={m.tier} size="sm" showLabel={false} />
+          {circleMembers.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
+              No members have joined this circle yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              {circleMembers.map((m, idx) => {
+                const displayName = m.userName || (currentUser && m.userId === currentUser.uid ? memberFullName : 'Circle Member');
+                const isSelf = Boolean(currentUser && m.userId === currentUser.uid);
+                return (
+                  <div
+                    key={m.membershipId || m.userId || idx}
+                    className="p-3.5 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-emerald-800 text-amber-300 font-bold text-xs flex items-center justify-center">
+                        {displayName.charAt(0)}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-xs text-slate-900">
+                            {displayName}{isSelf ? ' (You)' : ''}
+                          </span>
+                          <KycBadge status="verified" tier="tier2_verified" size="sm" showLabel={false} />
+                        </div>
+                        <span className="text-[10px] text-slate-500 capitalize">
+                          {m.userId === circle.administratorId ? 'Circle Organiser' : m.status || 'Member'}
+                        </span>
+                      </div>
                     </div>
-                    <span className="text-[10px] text-slate-500">{m.role}</span>
+                    <div className="text-right text-[11px]">
+                      <span className="font-bold text-slate-800">Pos #{m.rotationPosition}</span>
+                    </div>
                   </div>
-                </div>
-                <div className="text-right text-[11px]">
-                  <span className="font-bold text-slate-800">Pos #{m.pos}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -583,50 +638,48 @@ export const CircleDetailPage: React.FC = () => {
       {activeTab === 'documents' && (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
           <h3 className="text-base font-bold text-slate-900">Circle Legal Documents & Vault</h3>
-          <div className="space-y-3">
-            {[
-              { title: 'Pardner Circle Governance Agreement', date: '2026-01-01', type: 'Agreement' },
-              { title: 'Digital Hand Rotation Charter', date: '2026-01-01', type: 'Schedule' },
-              { title: 'Monthly Contribution Statement', date: '2026-08-01', type: 'Statement' },
-            ].map((doc, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-emerald-100 text-emerald-800 rounded-lg">
-                    <FileText className="w-4 h-4" />
+          {circleDocs.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
+              No circle documents have been generated yet.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {circleDocs.map((doc) => (
+                <div
+                  key={doc.documentId}
+                  className="p-4 rounded-xl border border-slate-100 bg-slate-50 flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-emerald-100 text-emerald-800 rounded-lg">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="font-bold text-xs sm:text-sm text-slate-900 block">{doc.title}</span>
+                      <span className="text-[11px] text-slate-500">Generated: {formatDisplayDate(doc.createdDate)}</span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="font-bold text-xs sm:text-sm text-slate-900 block">{doc.title}</span>
-                    <span className="text-[11px] text-slate-500">Generated: {formatDisplayDate(doc.date)}</span>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    if (circleContributions[0]) {
-                      handleViewReceipt(circleContributions[0]);
-                    } else {
+                  <button
+                    onClick={() => {
                       setSelectedReceipt({
-                        receiptId: `DOC-${circle.circleId.slice(-4).toUpperCase()}-${idx + 1}`,
-                        circleName: circle.circleName,
-                        memberName: memberFullName,
+                        receiptId: doc.documentId,
+                        circleName: doc.circleName || circle.circleName,
+                        memberName: doc.userName || memberFullName,
                         amount: circle.contributionAmount,
-                        date: doc.date,
-                        reference: `${circle.circleId.toUpperCase()}-${doc.type.toUpperCase()}`,
+                        date: doc.createdDate,
+                        reference: doc.documentId,
                         status: 'Certified',
                       });
                       setReceiptModalOpen(true);
-                    }
-                  }}
-                  className="py-1.5 px-3 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200 transition cursor-pointer flex items-center gap-1"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
-                </button>
-              </div>
-            ))}
-          </div>
+                    }}
+                    className="py-1.5 px-3 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg border border-slate-200 transition cursor-pointer flex items-center gap-1"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>View</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -643,54 +696,31 @@ export const CircleDetailPage: React.FC = () => {
             </span>
           </div>
 
-          <div className="divide-y divide-slate-100 pt-2">
-            {[
-              {
-                title: 'Hand Payout Disbursed',
-                desc: 'Round 3 Hand of £2,000 disbursed to Grace Taylor by Organiser.',
-                time: '2 hours ago',
-                icon: CheckCircle2,
-                color: 'text-emerald-600 bg-emerald-50'
-              },
-              {
-                title: 'Contribution Recorded',
-                desc: `${memberFullName} recorded £200.00 contribution for Round 3 (Ref: PCUK-948123).`,
-                time: '1 day ago',
-                icon: CreditCard,
-                color: 'text-blue-600 bg-blue-50'
-              },
-              {
-                title: 'Circle Milestone Reached',
-                desc: 'Brixton Community Circle achieved 80% completion with 100% on-time payment reliability.',
-                time: '3 days ago',
-                icon: ShieldCheck,
-                color: 'text-amber-600 bg-amber-50'
-              },
-              {
-                title: 'Member Verification Completed',
-                desc: 'Hannah Clarke completed identity verification and accepted charter rules.',
-                time: '1 week ago',
-                icon: Users,
-                color: 'text-slate-600 bg-slate-100'
-              }
-            ].map((event, idx) => {
-              const Icon = event.icon;
-              return (
-                <div key={idx} className="py-3.5 flex items-start gap-3.5">
-                  <div className={`p-2 rounded-xl shrink-0 ${event.color}`}>
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900">{event.title}</h4>
-                      <span className="text-[11px] text-slate-400 shrink-0">{event.time}</span>
+          {activityEvents.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
+              No circle activity recorded yet.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 pt-2">
+              {activityEvents.map((event) => {
+                const Icon = event.icon;
+                return (
+                  <div key={event.id} className="py-3.5 flex items-start gap-3.5">
+                    <div className={`p-2 rounded-xl shrink-0 ${event.color}`}>
+                      <Icon className="w-4 h-4" />
                     </div>
-                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{event.desc}</p>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-900">{event.title}</h4>
+                        <span className="text-[11px] text-slate-400 shrink-0">{event.time}</span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{event.desc}</p>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

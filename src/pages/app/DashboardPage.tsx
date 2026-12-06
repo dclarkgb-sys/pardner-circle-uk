@@ -161,6 +161,10 @@ export const DashboardPage: React.FC = () => {
     }));
   };
 
+  const primaryMembership = primaryCircle
+    ? memberships.find((m) => m.circleId === primaryCircle.circleId && m.userId === currentUid)
+    : undefined;
+
   const handleDownloadStatement = () => {
     const statementData = {
       receiptId: `STM-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -170,7 +174,7 @@ export const DashboardPage: React.FC = () => {
       date: formatDisplayDate(new Date()),
       reference: `PCUK-STMT-${new Date().getFullYear()}`,
       status: 'Certified Official Record',
-      rotationPosition: 4,
+      rotationPosition: primaryMembership?.rotationPosition,
     };
 
     setActiveStatement(statementData);
@@ -440,7 +444,7 @@ export const DashboardPage: React.FC = () => {
         isOpen={payModalOpen}
         onClose={() => setPayModalOpen(false)}
         contribution={selectedContribution}
-        circleName={activeCircles[0]?.circleName || 'Brixton Community Pardner #12'}
+        circleName={activeCircles[0]?.circleName || 'Community Savings Circle'}
         onPaymentSuccess={handlePaymentSuccess}
       />
 
@@ -456,10 +460,24 @@ export const DashboardPage: React.FC = () => {
         isOpen={certificateModalOpen}
         onClose={() => setCertificateModalOpen(false)}
         memberName={memberFullName}
-        circleName={activeCircles[0]?.circleName || 'Brixton Community Pardner #12'}
-        contributionsPct={100}
-        paymentsStatus="On Time"
-        trustScore={96}
+        circleName={activeCircles[0]?.circleName || 'No Active Circle'}
+        contributionsPct={
+          contributions.length > 0
+            ? Math.round(
+                (contributions.filter((c) => c.status === 'paid' || c.status === 'verified').length /
+                  contributions.length) *
+                  100
+              )
+            : 0
+        }
+        paymentsStatus={
+          contributions.length === 0
+            ? 'No Payments Yet'
+            : contributions.some((c) => c.status === 'overdue' || c.status === 'late')
+            ? 'Attention Required'
+            : 'On Time'
+        }
+        trustScore={activeCircles[0]?.circleHealthScore ?? 0}
       />
 
       {/* Platform Security, RBAC & Payment Reconciliation Modal */}

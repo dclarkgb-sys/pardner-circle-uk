@@ -17,12 +17,12 @@ export const CompletionCertificateModal: React.FC<CompletionCertificateModalProp
   isOpen,
   onClose,
   memberName = 'Member',
-  circleName = 'Brixton Community Pardner #12',
-  contributionsPct = 100,
-  paymentsStatus = 'On Time',
-  trustScore = 96,
-  issueDate = '15 August 2026',
-  certificateId = 'PCUK-CERT-2026-8891B',
+  circleName = 'Community Savings Circle',
+  contributionsPct = 0,
+  paymentsStatus = '—',
+  trustScore = 0,
+  issueDate = '—',
+  certificateId = 'UNISSUED',
 }) => {
   const certRef = useRef<HTMLDivElement>(null);
 
@@ -132,7 +132,7 @@ Hash: SHA256-78e24ab89c201df667e411
                 <span className="text-base sm:text-lg font-black text-emerald-700">
                   {paymentsStatus}
                 </span>
-                <span className="text-[10px] text-slate-500 font-bold block">100% Punctual</span>
+                <span className="text-[10px] text-slate-500 font-bold block">Record Status</span>
               </div>
 
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
@@ -140,7 +140,9 @@ Hash: SHA256-78e24ab89c201df667e411
                 <span className="text-base sm:text-lg font-black text-amber-600 tabular-nums">
                   {trustScore}
                 </span>
-                <span className="text-[10px] text-amber-700 font-bold block">Tier 3 Certified</span>
+                <span className="text-[10px] text-amber-700 font-bold block">
+                  {trustScore >= 90 ? 'Verified Standing' : 'Circle Record'}
+                </span>
               </div>
             </div>
 

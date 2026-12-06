@@ -14,22 +14,17 @@ interface HealthScoreCardProps {
 }
 
 export const HealthScoreCard: React.FC<HealthScoreCardProps> = ({
-  score = 94,
+  score = 0,
   factors = {
-    contributionCompletionPct: 100,
-    paymentReliabilityPct: 96,
-    organiserGovernancePct: 100,
+    contributionCompletionPct: 0,
+    paymentReliabilityPct: 0,
+    organiserGovernancePct: 0,
   },
   compact = false,
   circleName,
 }) => {
-  // Status bands:
-  // 100: Excellent
-  // 90–99: Healthy
-  // 70–89: Needs Attention
-  // 40–69: Action Required
-  // 0–39: Critical
   const getStatus = (s: number) => {
+    if (s <= 0) return { label: 'No Activity', color: 'slate', bg: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
     if (s >= 100) return { label: 'Excellent', color: 'emerald', bg: 'bg-emerald-100 text-emerald-800 border-emerald-300', dot: 'bg-emerald-500' };
     if (s >= 90) return { label: 'Healthy', color: 'emerald', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' };
     if (s >= 70) return { label: 'Needs Attention', color: 'amber', bg: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' };
@@ -39,9 +34,9 @@ export const HealthScoreCard: React.FC<HealthScoreCardProps> = ({
 
   const status = getStatus(score);
 
-  const completion = (factors as any).contributionCompletionPct ?? 100;
-  const reliability = (factors as any).paymentReliabilityPct ?? (factors as any).paymentPunctualityPct ?? 96;
-  const governance = (factors as any).organiserGovernancePct ?? (factors as any).organiserActivityPct ?? 100;
+  const completion = (factors as any).contributionCompletionPct ?? 0;
+  const reliability = (factors as any).paymentReliabilityPct ?? (factors as any).paymentPunctualityPct ?? 0;
+  const governance = (factors as any).organiserGovernancePct ?? (factors as any).organiserActivityPct ?? 0;
 
   if (compact) {
     return (

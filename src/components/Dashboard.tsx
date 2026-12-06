@@ -20,7 +20,6 @@ import {
   UserProfile, 
   Message 
 } from '../types';
-import { DEFAULT_VAULT_DOCUMENTS } from './trust/DocumentVault';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -64,7 +63,15 @@ export default function Dashboard() {
             memberships={memberships}
             contributions={contributions}
             messages={messages}
-            onSendMessage={(msg) => setMessages(prev => [...prev, msg])}
+            onSendMessage={(circleId, content) => setMessages(prev => [...prev, {
+              messageId: `msg_${Date.now()}`,
+              circleId,
+              senderId: userProfile?.userId || '',
+              senderName: userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || 'Member' : 'Member',
+              content,
+              type: 'chat',
+              createdAt: new Date().toISOString(),
+            }])}
             onRequestLeave={() => setSelectedCircle(null)}
             onBack={() => setSelectedCircle(null)}
           />
@@ -100,7 +107,7 @@ export default function Dashboard() {
             contributions={contributions}
             payouts={payouts}
             notifications={notifications}
-            vaultDocuments={DEFAULT_VAULT_DOCUMENTS}
+            vaultDocuments={[]}
             onOpenCircleDetails={(circle) => setSelectedCircle(circle)}
             onJoinRequest={() => {}}
             onRecordPayment={() => {}}

@@ -30,7 +30,6 @@ export const RegisterPage: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<'form' | 'kyc'>('form');
 
   // Form State
-  const [selectedRole, setSelectedRole] = useState<'Member' | 'Circle Administrator'>('Member');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -91,7 +90,7 @@ export const RegisterPage: React.FC = () => {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         phone: phone.trim() || undefined,
-        role: selectedRole as UserRole
+        role: 'Member' as UserRole
       });
       setCurrentStep('kyc');
     } catch (err: any) {
@@ -140,7 +139,7 @@ export const RegisterPage: React.FC = () => {
             Complete UK Community Verification
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto">
-            Account created! Complete your identity and residency verification to enable full rotation circle access, or skip to view the dashboard.
+            Account created! A verification email has been sent to <strong className="text-emerald-300">{email || 'your email address'}</strong>. Complete your identity verification below or continue to your dashboard.
           </p>
         </div>
 
@@ -177,52 +176,11 @@ export const RegisterPage: React.FC = () => {
             </div>
           )}
 
-          {/* Account Role Selector */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
-              Select Your Role
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setSelectedRole('Member')}
-                className={`p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between ${
-                  selectedRole === 'Member'
-                    ? 'bg-emerald-950/40 border-emerald-500 ring-1 ring-emerald-500/50'
-                    : 'bg-slate-850 border-slate-800 hover:border-slate-700 text-slate-400'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className={`text-xs font-extrabold ${selectedRole === 'Member' ? 'text-emerald-400' : 'text-slate-200'}`}>
-                    Circle Member
-                  </span>
-                  {selectedRole === 'Member' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
-                </div>
-                <p className="text-[11px] text-slate-400 leading-snug">
-                  Contribute regularly and receive hand payouts on schedule.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedRole('Circle Administrator')}
-                className={`p-3.5 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between ${
-                  selectedRole === 'Circle Administrator'
-                    ? 'bg-emerald-950/40 border-emerald-500 ring-1 ring-emerald-500/50'
-                    : 'bg-slate-850 border-slate-800 hover:border-slate-700 text-slate-400'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className={`text-xs font-extrabold ${selectedRole === 'Circle Administrator' ? 'text-emerald-400' : 'text-slate-200'}`}>
-                    Circle Organiser / Banker
-                  </span>
-                  {selectedRole === 'Circle Administrator' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
-                </div>
-                <p className="text-[11px] text-slate-400 leading-snug">
-                  Create savings groups, verify members, and record rotation rounds.
-                </p>
-              </button>
-            </div>
+          <div className="p-3.5 rounded-2xl border border-emerald-500/30 bg-emerald-950/30 text-xs text-slate-300 flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <p>
+              Every new account starts as a verified <strong className="text-white">Member</strong>. After verifying your email, you can join existing circles or create and organise your own circle.
+            </p>
           </div>
 
           <form onSubmit={handleRegister} className="space-y-4">
@@ -239,7 +197,7 @@ export const RegisterPage: React.FC = () => {
                     required
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Jane"
+                    placeholder="First name"
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
                   />
                 </div>
@@ -256,7 +214,7 @@ export const RegisterPage: React.FC = () => {
                     required
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Doe"
+                    placeholder="Last name"
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
                   />
                 </div>
@@ -275,7 +233,7 @@ export const RegisterPage: React.FC = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="jane.doe@example.co.uk"
+                  placeholder="name@domain.co.uk"
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
                 />
               </div>
@@ -293,7 +251,7 @@ export const RegisterPage: React.FC = () => {
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+44 7700 900077"
+                    placeholder="+44 7700 900000"
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition"
                   />
                 </div>
@@ -411,7 +369,7 @@ export const RegisterPage: React.FC = () => {
                 <span>Creating Account...</span>
               ) : (
                 <>
-                  <span>Create {selectedRole === 'Circle Administrator' ? 'Organiser' : 'Member'} Account</span>
+                  <span>Create Member Account</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

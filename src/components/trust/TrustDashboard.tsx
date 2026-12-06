@@ -38,8 +38,14 @@ export const TrustDashboard: React.FC<Props> = ({
   );
 
   const completedContributions = memberContributions.filter(c => c.status === 'paid').length;
-  const totalWeeksOrMonths = circle.maximumMembers;
-  const completionPercentage = Math.round((circle.currentMembers / circle.maximumMembers) * 100);
+  const currentRound = circle.currentRound ?? 0;
+  const totalRounds = circle.totalRounds || circle.maximumMembers || 1;
+  const completionPercentage = circle.completionPercentage ?? Math.round((circle.currentMembers / Math.max(1, circle.maximumMembers)) * 100);
+  const onTimePct = memberContributions.length > 0
+    ? Math.round((completedContributions / memberContributions.length) * 100)
+    : 0;
+  const completedCirclesCount = userProfile?.circlesCompleted ?? 0;
+  const reliabilityRating = memberContributions.length === 0 ? 0 : onTimePct >= 95 ? 5 : onTimePct >= 85 ? 4 : onTimePct >= 70 ? 3 : 2;
 
   // Health calculation based on overdue contributions
   const overdueCount = contributions.filter(c => c.circleId === circle.circleId && c.status === 'overdue').length;
@@ -86,7 +92,7 @@ export const TrustDashboard: React.FC<Props> = ({
             {circle.circleName}
           </h2>
           <div className="flex items-center gap-3 pt-1">
-            <OrganiserBadge tier="elite" completedCircles={15} size="sm" />
+            <OrganiserBadge tier="new" completedCircles={0} size="sm" />
             <CircleHealthBadge score={healthScore} showDetails={false} />
           </div>
         </div>
@@ -145,11 +151,13 @@ export const TrustDashboard: React.FC<Props> = ({
 
         <div className="grid grid-cols-3 gap-2 text-center text-xs pt-1">
           <div className="bg-white p-2 rounded-xl border border-slate-200">
-            <span className="text-[10px] text-slate-400 block uppercase">Duration</span>
-            <strong className="text-slate-900">{circle.paymentFrequency === 'weekly' ? 'Week' : 'Month'} 8 of {circle.maximumMembers}</strong>
+            <span className="text-[10px] text-slate-400 block uppercase">Round Progress</span>
+            <strong className="text-slate-900">
+              {circle.paymentFrequency === 'weekly' ? 'Week' : 'Month'} {currentRound} of {totalRounds}
+            </strong>
           </div>
           <div className="bg-white p-2 rounded-xl border border-slate-200">
-            <span className="text-[10px] text-slate-400 block uppercase">Current Hand</span>
+            <span className="text-[10px] text-slate-400 block uppercase">Members</span>
             <strong className="text-emerald-800 font-bold">{circle.currentMembers} of {circle.maximumMembers}</strong>
           </div>
           <div className="bg-white p-2 rounded-xl border border-slate-200">
@@ -170,8 +178,8 @@ export const TrustDashboard: React.FC<Props> = ({
           <strong className="text-slate-900 font-bold">{circle.currentMembers} / {circle.maximumMembers}</strong>
         </div>
         <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-          <span className="text-[10px] text-slate-500 uppercase block font-semibold">Upcoming Hand Date</span>
-          <strong className="text-emerald-800 font-bold">{membership?.handDate || '1st March 2026'}</strong>
+          <span className="text-[10px] text-slate-500 uppercase block font-semibold">Scheduled Hand Date</span>
+          <strong className="text-emerald-800 font-bold">{membership?.handDate || 'Pending Assignment'}</strong>
         </div>
         <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
           <span className="text-[10px] text-slate-500 uppercase block font-semibold">Contributions Recorded</span>
@@ -184,26 +192,45 @@ export const TrustDashboard: React.FC<Props> = ({
         <div className="flex items-center justify-between border-b border-emerald-200/60 pb-2">
           <span className="font-serif font-bold text-xs text-emerald-950">Your Personal Contribution Status</span>
           <span className="text-[11px] font-bold text-emerald-800">
-            Next Contribution: <strong className="text-slate-900">Friday</strong> • £{circle.contributionAmount}
+            Instalment: £{circle.contributionAmount} / <span className="capitalize">{circle.paymentFrequency}</span>
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-xs">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="px-2.5 py-1 bg-white rounded-lg border border-emerald-300 text-emerald-900 font-semibold flex items-center gap-1 shadow-2xs">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Week {i}: Paid</span>
-            </div>
-          ))}
-          <div className="px-2.5 py-1 bg-amber-100 rounded-lg border border-amber-300 text-amber-950 font-bold flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-amber-700" />
-            <span>Week 6: Due Friday (£{circle.contributionAmount})</span>
+        {memberContributions.length === 0 ? (
+          <p className="text-xs text-slate-600">
+            No personal contributions recorded in this circle yet. Paid and upcoming instalments will appear here.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2 text-xs">
+            {memberContributions.map((c, idx) => (
+              <div
+                key={c.contributionId}
+                className={`px-2.5 py-1 rounded-lg border font-semibold flex items-center gap-1 shadow-2xs ${
+                  c.status === 'paid'
+                    ? 'bg-white border-emerald-300 text-emerald-900'
+                    : 'bg-amber-100 border-amber-300 text-amber-950 font-bold'
+                }`}
+              >
+                {c.status === 'paid' ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                ) : (
+                  <Clock className="w-3.5 h-3.5 text-amber-700" />
+                )}
+                <span>
+                  #{idx + 1}: {c.status === 'paid' ? 'Paid' : `Due (£${c.amount})`}
+                </span>
+              </div>
+            ))}
           </div>
-        </div>
+        )}
       </div>
 
       {/* Feature 6: Private Member Reliability Score */}
-      <MemberReliabilityBadge rating={5} onTimePercentage={100} completedCirclesCount={3} />
+      <MemberReliabilityBadge
+        rating={reliabilityRating as any}
+        onTimePercentage={onTimePct}
+        completedCirclesCount={completedCirclesCount}
+      />
 
     </div>
   );

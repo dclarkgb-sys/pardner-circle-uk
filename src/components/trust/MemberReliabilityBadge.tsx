@@ -1,7 +1,7 @@
 import React from 'react';
 import { Star, ShieldCheck, Lock, Info } from 'lucide-react';
 
-export type ReliabilityRating = 5 | 4 | 3 | 2 | 1;
+export type ReliabilityRating = 5 | 4 | 3 | 2 | 1 | 0;
 
 interface Props {
   rating?: ReliabilityRating;
@@ -11,9 +11,9 @@ interface Props {
 }
 
 export const MemberReliabilityBadge: React.FC<Props> = ({
-  rating = 5,
-  onTimePercentage = 100,
-  completedCirclesCount = 3,
+  rating = 0,
+  onTimePercentage = 0,
+  completedCirclesCount = 0,
   showBreakdown = true
 }) => {
   const getRatingInfo = (r: number) => {
@@ -29,7 +29,7 @@ export const MemberReliabilityBadge: React.FC<Props> = ({
       case 1:
         return { label: 'Restricted', color: 'text-rose-700 bg-rose-50 border-rose-200' };
       default:
-        return { label: 'Good Standing', color: 'text-blue-700 bg-blue-50 border-blue-200' };
+        return { label: 'No History Yet', color: 'text-slate-600 bg-slate-100 border-slate-200' };
     }
   };
 

@@ -3,15 +3,45 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { MobileNavigation } from './MobileNavigation';
-import { X } from 'lucide-react';
+import { X, MailCheck, RefreshCw } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 export interface AppLayoutProps {
   children?: React.ReactNode;
 }
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
+  const { currentUser, emailVerified, resendVerificationEmail, refreshVerificationStatus } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
+  const [sendingVerify, setSendingVerify] = useState(false);
+
+  const handleResend = async () => {
+    setSendingVerify(true);
+    setVerifyNotice(null);
+    try {
+      await resendVerificationEmail();
+      setVerifyNotice('Verification email sent. Please check your inbox and spam folder.');
+    } catch (err: any) {
+      setVerifyNotice(err?.message || 'Unable to resend verification email right now.');
+    } finally {
+      setSendingVerify(false);
+    }
+  };
+
+  const handleCheckVerified = async () => {
+    setSendingVerify(true);
+    setVerifyNotice(null);
+    try {
+      const ok = await refreshVerificationStatus();
+      setVerifyNotice(ok ? 'Email verified!' : 'Still awaiting verification. Please click the link in your email.');
+    } catch {
+      setVerifyNotice('Could not refresh verification status.');
+    } finally {
+      setSendingVerify(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans antialiased">
@@ -46,6 +76,36 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
         <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+        {currentUser && !emailVerified && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 lg:px-8 py-2.5 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <MailCheck className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                Please verify your email address (<strong>{currentUser.email}</strong>) to secure your account and circle permissions.
+                {verifyNotice && <span className="ml-2 font-semibold text-emerald-800">{verifyNotice}</span>}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={sendingVerify}
+                onClick={handleResend}
+                className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg transition cursor-pointer disabled:opacity-50"
+              >
+                Resend Verification
+              </button>
+              <button
+                type="button"
+                disabled={sendingVerify}
+                onClick={handleCheckVerified}
+                className="px-3 py-1 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold rounded-lg transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3 h-3 ${sendingVerify ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+        )}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {children || <Outlet />}
         </main>

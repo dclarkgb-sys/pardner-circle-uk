@@ -119,7 +119,7 @@ export const CircleDetailsView: React.FC<Props> = ({
             </div>
             <div>
               <span className="text-[10px] text-emerald-400 block uppercase font-bold">Your Hand Date</span>
-              <span className="text-sm font-bold text-amber-300">{myMembership?.handDate || '1st March 2026'}</span>
+              <span className="text-sm font-bold text-amber-300">{myMembership?.handDate || 'Pending Assignment'}</span>
             </div>
           </div>
         </div>
@@ -273,21 +273,29 @@ export const CircleDetailsView: React.FC<Props> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {circleContributions.map((c) => (
-                  <tr key={c.contributionId} className="hover:bg-slate-50">
-                    <td className="p-3 font-semibold text-slate-900">{c.memberName || 'Member'}</td>
-                    <td className="p-3 font-bold text-slate-900">£{c.amount}</td>
-                    <td className="p-3 text-slate-600">{c.dueDate}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                        c.status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {c.status}
-                      </span>
+                {circleContributions.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-slate-500">
+                      No payment logs recorded for this circle yet.
                     </td>
-                    <td className="p-3 font-mono text-slate-500 text-[11px]">{c.paymentReference || 'Direct Bank Transfer'}</td>
                   </tr>
-                ))}
+                ) : (
+                  circleContributions.map((c) => (
+                    <tr key={c.contributionId} className="hover:bg-slate-50">
+                      <td className="p-3 font-semibold text-slate-900">{c.memberName || 'Member'}</td>
+                      <td className="p-3 font-bold text-slate-900">£{c.amount}</td>
+                      <td className="p-3 text-slate-600">{c.dueDate || '—'}</td>
+                      <td className="p-3">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          c.status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {c.status}
+                        </span>
+                      </td>
+                      <td className="p-3 font-mono text-slate-500 text-[11px]">{c.paymentReference || 'Direct Bank Transfer'}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

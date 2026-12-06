@@ -88,7 +88,7 @@ export const KycVerificationPage: React.FC = () => {
       await submitKyc({
         tier: selectedTier,
         idType,
-        idNumberMasked: idNumber ? `${idNumber.slice(0, 2)}••••••${idNumber.slice(-3)}` : 'GB••••••892',
+        idNumberMasked: idNumber ? `${idNumber.slice(0, 2)}••••••${idNumber.slice(-3)}` : '',
         idExpiryDate: idExpiry,
         proofOfAddressType: proofType,
         addressLine1,
@@ -96,7 +96,7 @@ export const KycVerificationPage: React.FC = () => {
         postcode,
         bankAccountName,
         sortCode,
-        accountNumberMasked: accountNumber ? `••••${accountNumber.slice(-4)}` : '••••5432',
+        accountNumberMasked: accountNumber ? `••••${accountNumber.slice(-4)}` : '',
         charterSigned: true,
       });
 
@@ -331,7 +331,7 @@ export const KycVerificationPage: React.FC = () => {
                     type="text"
                     value={addressLine1}
                     onChange={(e) => setAddressLine1(e.target.value)}
-                    placeholder="e.g. 14 Brixton Hill"
+                    placeholder="Street address"
                     className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
                   />
                 </div>
@@ -343,7 +343,7 @@ export const KycVerificationPage: React.FC = () => {
                       type="text"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="London"
+                      placeholder="Town or city"
                       className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
@@ -354,7 +354,7 @@ export const KycVerificationPage: React.FC = () => {
                       type="text"
                       value={postcode}
                       onChange={(e) => setPostcode(e.target.value.toUpperCase())}
-                      placeholder="SW2 1RD"
+                      placeholder="Enter UK postcode"
                       className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium uppercase focus:ring-2 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
@@ -423,7 +423,7 @@ export const KycVerificationPage: React.FC = () => {
                       type="text"
                       value={idNumber}
                       onChange={(e) => setIdNumber(e.target.value)}
-                      placeholder="e.g. GB90218491"
+                      placeholder="Document number"
                       className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
@@ -574,7 +574,7 @@ export const KycVerificationPage: React.FC = () => {
                         type="text"
                         value={sortCode}
                         onChange={(e) => setSortCode(e.target.value)}
-                        placeholder="20-00-00"
+                        placeholder="00-00-00"
                         className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium"
                       />
                     </div>

@@ -20,67 +20,10 @@ interface Props {
   onViewDocument?: (doc: DocumentVaultItem) => void;
 }
 
-export const DEFAULT_VAULT_DOCUMENTS: DocumentVaultItem[] = [
-  {
-    documentId: 'doc_overview',
-    title: 'Pardner Circle UK - Overview & Guide',
-    type: 'terms_and_conditions',
-    userId: 'system',
-    createdDate: '2026-01-10',
-    fileSizeBytes: 320000
-  },
-  {
-    documentId: 'doc_agreement',
-    title: 'Pardner Circle UK - Member Agreement',
-    type: 'circle_agreement',
-    circleId: 'circle_1',
-    circleName: 'London Entrepreneurs Pot',
-    userId: 'system',
-    createdDate: '2026-01-15',
-    fileSizeBytes: 450000
-  },
-  {
-    documentId: 'doc_welcome_deck',
-    title: 'Pardner Circle UK - New Member Welcome Deck',
-    type: 'circle_agreement',
-    circleId: 'circle_1',
-    circleName: 'London Entrepreneurs Pot',
-    userId: 'system',
-    createdDate: '2026-02-01',
-    fileSizeBytes: 850000
-  },
-  {
-    documentId: 'doc_rules_terms',
-    title: 'Pardner Circle UK - Official Rules & Terms',
-    type: 'terms_and_conditions',
-    userId: 'system',
-    createdDate: '2026-01-01',
-    fileSizeBytes: 410000
-  },
-  {
-    documentId: 'doc_cert',
-    title: 'Circle Completion Certificate - NHS Heroes Circle',
-    type: 'completion_certificate',
-    circleId: 'circle_comp_1',
-    circleName: 'NHS Heroes Circle',
-    userId: 'system',
-    createdDate: '2026-04-20',
-    fileSizeBytes: 520000
-  },
-  {
-    documentId: 'doc_receipt',
-    title: 'Contribution Receipt #REC-2026-0811',
-    type: 'payment_receipt',
-    circleId: 'circle_1',
-    circleName: 'London Entrepreneurs Pot',
-    userId: 'system',
-    createdDate: '2026-07-20',
-    fileSizeBytes: 110000
-  }
-];
+export const DEFAULT_VAULT_DOCUMENTS: DocumentVaultItem[] = [];
 
 export const DocumentVault: React.FC<Props> = ({ 
-  documents = DEFAULT_VAULT_DOCUMENTS, 
+  documents = [], 
   onViewDocument 
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -122,10 +65,10 @@ export const DocumentVault: React.FC<Props> = ({
             <Lock className="w-5 h-5 text-emerald-800" />
             <h3 className="font-serif font-bold text-lg text-slate-900">Secure Document Vault</h3>
           </div>
-          <p className="text-xs text-slate-500">Firebase Encrypted Storage for Agreements, Official Platform Rules, Welcome Decks, Certificates, and Receipts</p>
+          <p className="text-xs text-slate-500">Encrypted storage for your circle agreements, certificates, and verified payment receipts</p>
         </div>
         <span className="px-3 py-1 bg-emerald-50 text-emerald-950 border border-emerald-200 rounded-full text-xs font-bold self-start sm:self-auto">
-          {filteredDocs.length} Protected Documents
+          {filteredDocs.length} Protected {filteredDocs.length === 1 ? 'Document' : 'Documents'}
         </span>
       </div>
 
@@ -165,7 +108,18 @@ export const DocumentVault: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Document Grid */}
+      {/* Document Grid or Empty State */}
+      {filteredDocs.length === 0 ? (
+        <div className="p-10 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
+          <Folder className="w-8 h-8 text-slate-400 mx-auto" />
+          <h4 className="font-serif font-bold text-sm text-slate-900">No Documents in Vault Yet</h4>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            {documents.length === 0
+              ? 'Signed circle agreements, payment receipts, and completion certificates will appear here once generated from your active activity.'
+              : 'No documents match your selected category or search filter.'}
+          </p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filteredDocs.map((doc) => (
           <div
@@ -215,6 +169,7 @@ export const DocumentVault: React.FC<Props> = ({
           </div>
         ))}
       </div>
+      )}
 
       {/* Interactive Document Viewer & Downloader Modal */}
       {activeViewingDoc && (

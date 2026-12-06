@@ -13,10 +13,10 @@ interface VerificationCentreProps {
 }
 
 export const VerificationCentre: React.FC<VerificationCentreProps> = ({
-  completionPercentage = 75,
-  emailVerified = true,
-  mobileVerified = true,
-  addressVerified = true,
+  completionPercentage = 0,
+  emailVerified = false,
+  mobileVerified = false,
+  addressVerified = false,
   idUploaded = false,
   bankMatchChecked = false,
   onOpenKyc,
@@ -29,6 +29,40 @@ export const VerificationCentre: React.FC<VerificationCentreProps> = ({
     } else {
       navigate('/app/kyc');
     }
+  };
+
+  const renderStatusItem = (label: string, completed: boolean, actionLabel: string, colSpan = false) => {
+    if (completed) {
+      return (
+        <div
+          key={label}
+          className={`flex items-center gap-2 text-slate-700 font-medium p-2 rounded-lg bg-emerald-50/60 border border-emerald-100/60 ${
+            colSpan ? 'sm:col-span-2' : ''
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{label}</span>
+        </div>
+      );
+    }
+
+    return (
+      <button
+        key={label}
+        onClick={handleAction}
+        className={`flex items-center justify-between text-amber-900 font-bold p-2 rounded-lg bg-amber-50 hover:bg-amber-100/80 border border-amber-200 transition text-left cursor-pointer group ${
+          colSpan ? 'sm:col-span-2' : ''
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>{label}</span>
+        </div>
+        <span className="text-[10px] text-amber-700 underline group-hover:text-amber-900 flex items-center">
+          {actionLabel} <ArrowRight className="w-3 h-3 ml-0.5" />
+        </span>
+      </button>
+    );
   };
 
   return (
@@ -63,48 +97,11 @@ export const VerificationCentre: React.FC<VerificationCentreProps> = ({
 
       {/* Checklist Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs">
-        {/* Completed items */}
-        <div className="flex items-center gap-2 text-slate-700 font-medium p-2 rounded-lg bg-emerald-50/60 border border-emerald-100/60">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Email Verified</span>
-        </div>
-
-        <div className="flex items-center gap-2 text-slate-700 font-medium p-2 rounded-lg bg-emerald-50/60 border border-emerald-100/60">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Mobile Verified</span>
-        </div>
-
-        <div className="flex items-center gap-2 text-slate-700 font-medium p-2 rounded-lg bg-emerald-50/60 border border-emerald-100/60">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Address Verified</span>
-        </div>
-
-        {/* Pending items needing user action */}
-        <button
-          onClick={handleAction}
-          className="flex items-center justify-between text-amber-900 font-bold p-2 rounded-lg bg-amber-50 hover:bg-amber-100/80 border border-amber-200 transition text-left cursor-pointer group"
-        >
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>Upload ID</span>
-          </div>
-          <span className="text-[10px] text-amber-700 underline group-hover:text-amber-900 flex items-center">
-            Upload <ArrowRight className="w-3 h-3 ml-0.5" />
-          </span>
-        </button>
-
-        <button
-          onClick={handleAction}
-          className="flex items-center justify-between text-amber-900 font-bold p-2 rounded-lg bg-amber-50 hover:bg-amber-100/80 border border-amber-200 transition text-left cursor-pointer group sm:col-span-2"
-        >
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>Bank Match Check</span>
-          </div>
-          <span className="text-[10px] text-amber-700 underline group-hover:text-amber-900 flex items-center">
-            Verify Bank <ArrowRight className="w-3 h-3 ml-0.5" />
-          </span>
-        </button>
+        {renderStatusItem(emailVerified ? 'Email Verified' : 'Verify Email Address', emailVerified, 'Verify')}
+        {renderStatusItem(mobileVerified ? 'Mobile Verified' : 'Verify Mobile Number', mobileVerified, 'Verify')}
+        {renderStatusItem(addressVerified ? 'Address Verified' : 'Verify UK Address', addressVerified, 'Verify')}
+        {renderStatusItem(idUploaded ? 'Photo ID Verified' : 'Upload Photo ID', idUploaded, 'Upload')}
+        {renderStatusItem(bankMatchChecked ? 'Bank Account Matched' : 'Bank Match Check', bankMatchChecked, 'Verify Bank', true)}
       </div>
 
       {/* Bottom helper */}

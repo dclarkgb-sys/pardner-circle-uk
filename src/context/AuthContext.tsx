@@ -9,6 +9,8 @@ import {
   createUserWithEmailAndPassword, 
   signOut, 
   sendPasswordResetEmail,
+  sendEmailVerification,
+  reload,
   doc,
   getDoc,
   setDoc,
@@ -23,6 +25,7 @@ interface AuthContextType {
   loading: boolean;
   activeRole: UserRole;
   isSuperAdmin: boolean;
+  emailVerified: boolean;
   switchRole: (role: UserRole) => void;
   login: (email: string, pass: string) => Promise<void>;
   signup: (
@@ -54,6 +57,8 @@ interface AuthContextType {
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
+  refreshVerificationStatus: () => Promise<boolean>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   updateProfileData: (updates: Partial<UserProfile>) => Promise<void>;
 }
@@ -65,12 +70,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [activeRole, setActiveRole] = useState<UserRole>('Guest');
+  const [emailVerified, setEmailVerified] = useState<boolean>(false);
 
   const isSuperAdmin = userProfile?.role === 'superadmin' || userProfile?.role === 'Platform Administrator';
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged(async (firebaseUser) => {
       setCurrentUser(firebaseUser);
+      setEmailVerified(Boolean(firebaseUser?.emailVerified));
       if (firebaseUser) {
         try {
           const userRef = doc(db, 'users', firebaseUser.uid);
@@ -82,8 +89,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               await signOut(auth);
               setUserProfile(null);
               setActiveRole('Guest');
+              setEmailVerified(false);
               setLoading(false);
               return;
+            }
+            if (firebaseUser.emailVerified && !data.verified) {
+              try {
+                await updateDoc(userRef, {
+                  verified: true,
+                  updatedAt: new Date().toISOString()
+                });
+                data.verified = true;
+              } catch (syncErr) {
+                console.warn('Could not sync emailVerified flag to profile:', syncErr);
+              }
             }
             setUserProfile(data);
             setActiveRole(data.role || 'Member');
@@ -128,6 +147,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setUserProfile(null);
         setActiveRole('Guest');
+        setEmailVerified(false);
       }
       setLoading(false);
     });
@@ -136,7 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const switchRole = (role: UserRole) => {
-    // Only allow switching to roles the user actually has or in development inspect mode
+    // Only allow switching to roles the user actually has
     if (userProfile && (userProfile.role === role || isSuperAdmin)) {
       setActiveRole(role);
     }
@@ -157,20 +177,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     pass: string, 
     metaOrFirstName?: string | { firstName?: string; lastName?: string; phone?: string; role?: UserRole }, 
     lastNameParam?: string, 
-    roleParam?: UserRole
+    _roleParam?: UserRole
   ) => {
     setLoading(true);
 
     let firstName = 'Member';
     let lastName = '';
     let phone: string | undefined = undefined;
-    let role: UserRole = roleParam || 'Member';
+    // Public registration always provisions standard Member role (enforced by Firestore rules)
+    const role: UserRole = 'Member';
 
     if (typeof metaOrFirstName === 'object' && metaOrFirstName !== null) {
       firstName = metaOrFirstName.firstName || firstName;
       lastName = metaOrFirstName.lastName || lastName;
       phone = metaOrFirstName.phone;
-      if (metaOrFirstName.role) role = metaOrFirstName.role;
     } else if (typeof metaOrFirstName === 'string') {
       firstName = metaOrFirstName;
       lastName = lastNameParam || '';
@@ -178,15 +198,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const res = await createUserWithEmailAndPassword(auth, email.trim(), pass);
+      try {
+        await sendEmailVerification(res.user);
+      } catch (verifyErr) {
+        console.warn('Could not send initial verification email:', verifyErr);
+      }
+
       const newProfile: UserProfile = {
         userId: res.user.uid,
         firstName,
         lastName,
-        phone,
+        ...(phone ? { phone } : {}),
         email: email.trim(),
         role,
         status: 'active',
-        verified: false,
+        verified: Boolean(res.user.emailVerified),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -197,6 +223,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setUserProfile(newProfile);
       setActiveRole(role);
+      setEmailVerified(Boolean(res.user.emailVerified));
     } catch (err: any) {
       setLoading(false);
       throw err;
@@ -221,10 +248,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     setUserProfile(null);
     setActiveRole('Guest');
+    setEmailVerified(false);
   };
 
   const resetPassword = async (email: string) => {
     await sendPasswordResetEmail(auth, email.trim());
+  };
+
+  const resendVerificationEmail = async () => {
+    if (!auth.currentUser) {
+      throw new Error('You must be signed in to request a verification email.');
+    }
+    await sendEmailVerification(auth.currentUser);
+  };
+
+  const refreshVerificationStatus = async (): Promise<boolean> => {
+    if (!auth.currentUser) return false;
+    await reload(auth.currentUser);
+    const verifiedNow = Boolean(auth.currentUser.emailVerified);
+    setEmailVerified(verifiedNow);
+    if (verifiedNow && userProfile && !userProfile.verified) {
+      await updateProfileData({ verified: true });
+    }
+    return verifiedNow;
   };
 
   const updateProfileData = async (updates: Partial<UserProfile>) => {
@@ -249,6 +295,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         activeRole,
         isSuperAdmin,
+        emailVerified,
         switchRole,
         login: loginWithEmail,
         signup: signupWithEmail,
@@ -262,6 +309,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithGoogle,
         logout,
         resetPassword,
+        resendVerificationEmail,
+        refreshVerificationStatus,
         updateProfile: updateProfileData,
         updateProfileData
       }}

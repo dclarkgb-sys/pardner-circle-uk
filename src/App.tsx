@@ -40,7 +40,6 @@ import { CircleDetailsView } from './components/member/CircleDetailsView';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { PlatformAdminDashboard } from './components/superadmin/PlatformAdminDashboard';
 import { SecurityRuleTester } from './components/testing/SecurityRuleTester';
-import { DEFAULT_VAULT_DOCUMENTS } from './components/trust/DocumentVault';
 import { generateAndSaveContributionReceipt } from './lib/pdfReceiptService';
 import { DocumentVaultItem } from './types';
 import { MembershipPaywallModal } from './components/membership/MembershipPaywallModal';
@@ -74,7 +73,7 @@ function MainContent() {
 
   // Membership & Paywall State
   const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
-  const [nextBillingDate, setNextBillingDate] = useState<string>('3rd September 2026');
+  const [nextBillingDate, setNextBillingDate] = useState<string>('');
   const [paywallModalOpen, setPaywallModalOpen] = useState<boolean>(false);
   const [paywallReason, setPaywallReason] = useState<{ title: string; desc: string }>({
     title: 'Membership Required',
@@ -88,7 +87,7 @@ function MainContent() {
   const [contributions, setContributions] = useState<Contribution[]>([]);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [vaultDocuments, setVaultDocuments] = useState<DocumentVaultItem[]>(DEFAULT_VAULT_DOCUMENTS);
+  const [vaultDocuments, setVaultDocuments] = useState<DocumentVaultItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -323,11 +322,13 @@ function MainContent() {
 
     // Dispatch email notifications to circle members
     const circleMembers = memberships.filter(m => m.circleId === circleId);
-    const recipients = circleMembers.map(m => ({
-      userId: m.userId,
-      email: m.userEmail || `${m.userId}@example.co.uk`,
-      name: m.userName,
-    }));
+    const recipients = circleMembers
+      .filter(m => Boolean(m.userEmail))
+      .map(m => ({
+        userId: m.userId,
+        email: m.userEmail!,
+        name: m.userName,
+      }));
 
     try {
       await sendAnnouncementEmailNotification({

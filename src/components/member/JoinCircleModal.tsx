@@ -73,9 +73,7 @@ export const JoinCircleModal: React.FC<Props> = ({
       const matched = availableCircles.find(
         (c) =>
           c.circleId.toUpperCase() === cleanCode ||
-          c.circleName.toUpperCase().includes(cleanCode.replace('PCUK-', '')) ||
-          cleanCode.startsWith('PCUK-') ||
-          cleanCode.startsWith('CIRCLE-')
+          `PCUK-${c.circleId.toUpperCase().slice(-6)}` === cleanCode
       );
 
       if (matched) {
@@ -175,7 +173,7 @@ export const JoinCircleModal: React.FC<Props> = ({
                     <Sparkles className="w-4 h-4 text-amber-400" /> Enter Unique Circle Invite Code
                   </label>
                   <p className="text-[11px] text-slate-400 leading-relaxed">
-                    Circle Organisers issue unique codes (e.g. <span className="font-mono text-emerald-400">PCUK-8X9Y2Z</span> or <span className="font-mono text-emerald-400">CIRCLE-BRIXTON-01</span>) to invited members.
+                    Circle Organisers issue unique codes (e.g. <span className="font-mono text-emerald-400">PCUK-8X9Y2Z</span> or <span className="font-mono text-emerald-400">CIRCLE-JOIN-01</span>) to invited members.
                   </p>
 
                   <div className="flex gap-2 pt-1">
@@ -280,7 +278,7 @@ export const JoinCircleModal: React.FC<Props> = ({
                     <div className="p-2.5 bg-slate-900 rounded-xl border border-slate-800">
                       <span className="text-[10px] text-slate-400 block font-semibold">Organiser</span>
                       <span className="font-bold text-white text-xs truncate block">
-                        {validatedCircle.administratorName || 'Aisha Okonkwo'}
+                        {validatedCircle.administratorName || 'Circle Organiser'}
                       </span>
                       <span className="text-[10px] text-emerald-400 flex items-center gap-1 mt-0.5">
                         <ShieldCheck className="w-3 h-3" /> Verified Organiser
@@ -290,7 +288,7 @@ export const JoinCircleModal: React.FC<Props> = ({
                     <div className="p-2.5 bg-slate-900 rounded-xl border border-slate-800">
                       <span className="text-[10px] text-slate-400 block font-semibold">Kickoff Date</span>
                       <span className="font-bold text-white text-xs block">
-                        {validatedCircle.startDate || '2026-09-01'}
+                        {validatedCircle.startDate || 'TBD'}
                       </span>
                       <span className="text-[10px] text-slate-400 block capitalize">
                         {validatedCircle.paymentFrequency} Cycle
@@ -363,7 +361,7 @@ export const JoinCircleModal: React.FC<Props> = ({
                         <div>
                           <div className="font-bold text-amber-300">Step 3: Pending Organiser / Admin Approval</div>
                           <div className="text-[10px] text-slate-300">
-                            Organiser <strong className="text-white">{validatedCircle.administratorName || 'Aisha Okonkwo'}</strong> will review and approve your membership request. You will be notified immediately upon approval.
+                            Organiser <strong className="text-white">{validatedCircle.administratorName || 'Circle Organiser'}</strong> will review and approve your membership request. You will be notified immediately upon approval.
                           </div>
                         </div>
                       </div>
@@ -397,39 +395,45 @@ export const JoinCircleModal: React.FC<Props> = ({
               </div>
 
               <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
-                {filteredCircles.map((circle) => (
-                  <div
-                    key={circle.circleId}
-                    className="p-4 rounded-2xl border border-slate-800 bg-slate-950 hover:border-emerald-500/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-serif font-bold text-white text-sm">{circle.circleName}</h4>
-                        <span className="text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                          {circle.paymentFrequency.toUpperCase()}
-                        </span>
-                      </div>
-                      <p className="text-slate-400 text-xs leading-relaxed max-w-md">
-                        {circle.description}
-                      </p>
-                      <div className="flex items-center gap-3 text-slate-400 text-[11px] pt-1">
-                        <span className="font-bold text-amber-400">£{circle.contributionAmount} / period</span>
-                        <span>•</span>
-                        <span>{circle.currentMembers} / {circle.maximumMembers} Members</span>
-                        <span>•</span>
-                        <span>Organiser: {circle.administratorName || 'Aisha O.'}</span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleSelectCircleFromBrowse(circle)}
-                      className="shrink-0 px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      Select & Enter Code <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                {filteredCircles.length === 0 ? (
+                  <div className="p-8 text-center bg-slate-950 border border-slate-800 rounded-2xl text-slate-400 text-xs">
+                    No open savings circles available right now. Ask your organiser for an invite code or create a new circle.
                   </div>
-                ))}
+                ) : (
+                  filteredCircles.map((circle) => (
+                    <div
+                      key={circle.circleId}
+                      className="p-4 rounded-2xl border border-slate-800 bg-slate-950 hover:border-emerald-500/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-serif font-bold text-white text-sm">{circle.circleName}</h4>
+                          <span className="text-[10px] font-semibold bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                            {circle.paymentFrequency.toUpperCase()}
+                          </span>
+                        </div>
+                        <p className="text-slate-400 text-xs leading-relaxed max-w-md">
+                          {circle.description}
+                        </p>
+                        <div className="flex items-center gap-3 text-slate-400 text-[11px] pt-1">
+                          <span className="font-bold text-amber-400">£{circle.contributionAmount} / period</span>
+                          <span>•</span>
+                          <span>{circle.currentMembers} / {circle.maximumMembers} Members</span>
+                          <span>•</span>
+                          <span>Organiser: {circle.administratorName || 'Circle Organiser'}</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCircleFromBrowse(circle)}
+                        className="shrink-0 px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        Select & Enter Code <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}

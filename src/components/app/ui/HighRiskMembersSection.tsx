@@ -62,144 +62,20 @@ export interface MemberRiskProfile {
   actionStatus: 'pending' | 'nudge_sent' | 'on_hold' | 'resolved';
 }
 
-const DEFAULT_RISK_MEMBERS: MemberRiskProfile[] = [
-  {
-    id: 'usr-risk-1',
-    name: 'David Smith',
-    email: 'david.smith@example.co.uk',
-    phone: '+44 7700 900142',
-    circleId: 'circle-1',
-    circleName: 'Brixton Business Builders',
-    rotationPosition: 1,
-    totalRounds: 10,
-    handReceived: true,
-    handReceivedDate: '15 May 2026',
-    predictiveRiskScore: 84,
-    riskLevel: 'critical',
-    paymentVelocityHours: 138, // 5.7 days to respond
-    velocityDeviationDays: 5.2,
-    velocityTrend: 'severe_lag',
-    scheduleDeviationPct: 38.5,
-    missedRoundsCount: 1,
-    lateRoundsCount: 3,
-    lastPaymentDate: '28 July 2026',
-    nextDueDate: '15 August 2026',
-    outstandingAmount: 200,
-    potReceivedAmount: 2000,
-    netExposure: 1400,
-    earlyWarningTriggers: [
-      'Velocity slowed by +5.2 days compared to Cycle 1 baseline',
-      'Hand payout (£2,000) collected early at Position #1',
-      '2 consecutive late Faster Payments cut-offs recorded'
-    ],
-    recommendedAction: 'Place automatic WhatsApp nudge & require payment proof before Round 9',
-    actionStatus: 'pending',
-  },
-  {
-    id: 'usr-risk-2',
-    name: 'Kofi Mensa',
-    email: 'kofi.mensa@example.co.uk',
-    phone: '+44 7700 900889',
-    circleId: 'circle-2',
-    circleName: 'North London Property & Growth',
-    rotationPosition: 6,
-    totalRounds: 12,
-    handReceived: false,
-    predictiveRiskScore: 68,
-    riskLevel: 'high',
-    paymentVelocityHours: 86,
-    velocityDeviationDays: 3.1,
-    velocityTrend: 'decelerating',
-    scheduleDeviationPct: 24.0,
-    missedRoundsCount: 0,
-    lateRoundsCount: 2,
-    lastPaymentDate: '02 August 2026',
-    nextDueDate: '15 August 2026',
-    outstandingAmount: 250,
-    potReceivedAmount: 0,
-    netExposure: 0,
-    earlyWarningTriggers: [
-      'Settlement velocity decelerating over past 2 cycles',
-      'Schedule drift of 3.1 days past standard 1st of month cycle'
-    ],
-    recommendedAction: 'Send automated reminder 48 hours prior to due date',
-    actionStatus: 'nudge_sent',
-  },
-  {
-    id: 'usr-risk-3',
-    name: 'Hannah Clarke',
-    email: 'hannah.clarke@example.co.uk',
-    phone: '+44 7700 900331',
-    circleId: 'circle-1',
-    circleName: 'Brixton Business Builders',
-    rotationPosition: 10,
-    totalRounds: 10,
-    handReceived: false,
-    predictiveRiskScore: 48,
-    riskLevel: 'moderate',
-    paymentVelocityHours: 42,
-    velocityDeviationDays: 1.4,
-    velocityTrend: 'stable',
-    scheduleDeviationPct: 12.0,
-    missedRoundsCount: 0,
-    lateRoundsCount: 1,
-    lastPaymentDate: '16 July 2026',
-    nextDueDate: '15 August 2026',
-    outstandingAmount: 0,
-    potReceivedAmount: 0,
-    netExposure: 0,
-    earlyWarningTriggers: [
-      'Slight schedule variance (+1.4 days) on previous month contribution'
-    ],
-    recommendedAction: 'Standard SMS reminder enabled',
-    actionStatus: 'pending',
-  },
-  {
-    id: 'usr-risk-4',
-    name: 'Leroy Johnson',
-    email: 'leroy.j@example.co.uk',
-    phone: '+44 7700 900554',
-    circleId: 'circle-3',
-    circleName: 'Birmingham Entrepreneurs Pardner',
-    rotationPosition: 2,
-    totalRounds: 8,
-    handReceived: true,
-    handReceivedDate: '01 June 2026',
-    predictiveRiskScore: 79,
-    riskLevel: 'high',
-    paymentVelocityHours: 112,
-    velocityDeviationDays: 4.5,
-    velocityTrend: 'decelerating',
-    scheduleDeviationPct: 31.0,
-    missedRoundsCount: 0,
-    lateRoundsCount: 2,
-    lastPaymentDate: '24 July 2026',
-    nextDueDate: '01 September 2026',
-    outstandingAmount: 150,
-    potReceivedAmount: 1200,
-    netExposure: 750,
-    earlyWarningTriggers: [
-      'Early Hand Recipient with 4 cycles remaining',
-      'Velocity slowed by +4.5 days past circle target'
-    ],
-    recommendedAction: 'Organiser direct phone check-in & bank reference audit',
-    actionStatus: 'pending',
-  }
-];
-
 interface HighRiskMembersSectionProps {
   circleId?: string;
   isOrganiserView?: boolean;
+  initialMembers?: MemberRiskProfile[];
 }
 
 export const HighRiskMembersSection: React.FC<HighRiskMembersSectionProps> = ({
   circleId,
-  isOrganiserView = false,
+  initialMembers = [],
 }) => {
-  const [members, setMembers] = useState<MemberRiskProfile[]>(DEFAULT_RISK_MEMBERS);
+  const [members, setMembers] = useState<MemberRiskProfile[]>(initialMembers);
   const [filterLevel, setFilterLevel] = useState<'all' | 'critical' | 'high' | 'moderate'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedMemberId, setExpandedMemberId] = useState<string | null>('usr-risk-1');
+  const [expandedMemberId, setExpandedMemberId] = useState<string | null>(null);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
   // Filter members

@@ -1,15 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MemberDashboard } from '../../src/components/member/MemberDashboard';
 import { Navbar } from '../../src/components/common/Navbar';
 import { Footer } from '../../src/components/common/Footer';
-import { DEFAULT_VAULT_DOCUMENTS } from '../../src/components/trust/DocumentVault';
 import { useApp } from '../../src/context/AppContext';
 
 export default function MemberDashboardPage() {
   const navigate = useNavigate();
-  const { circles, memberships, contributions, payouts, notifications, payContribution } = useApp();
-  const [vaultDocuments] = useState(DEFAULT_VAULT_DOCUMENTS);
+  const { circles, memberships, contributions, payouts, notifications, documents: vaultDocuments, payContribution } = useApp();
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">

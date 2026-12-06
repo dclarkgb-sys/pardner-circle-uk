@@ -103,11 +103,11 @@ export const PardnerCircleFlexSection: React.FC = () => {
               Destination Account
             </span>
             <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+              <CheckCircle2 className="w-3.5 h-3.5" /> {userProfile?.bankDetailsConfirmed ? 'Verified' : 'Pending KYC'}
             </span>
           </div>
           <div className="text-base font-bold text-slate-900 pt-1">
-            Barclays Bank •••• 4091
+            {userProfile?.bankDetailsConfirmed ? 'Verified UK Bank Account' : 'Link UK Bank Account in KYC'}
           </div>
           <p className="text-xs text-slate-500 font-medium">
             Name matches KYC identity record: {userProfile ? `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim() || userProfile.displayName || 'Verified Member' : 'Verified Member'}

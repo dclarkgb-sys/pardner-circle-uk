@@ -1,26 +1,32 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, AlertCircle } from 'lucide-react';
 import { db, collection, addDoc } from '../../lib/firebase';
 import { useAuth } from '../../context/AuthContext';
 
 export const Contact: React.FC = () => {
-  const { userProfile } = useAuth();
+  const { userProfile, currentUser } = useAuth();
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('General Query');
   const [message, setMessage] = useState('');
-  const [name, setName] = useState(userProfile ? `${userProfile.firstName} ${userProfile.lastName}` : '');
+  const [name, setName] = useState(userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : '');
   const [email, setEmail] = useState(userProfile?.email || '');
   
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
+    if (!currentUser) {
+      setErrorMsg('Please sign in to submit an in-app support ticket, or contact admin@pardnercircleuk.com / 07303 022024 directly.');
+      return;
+    }
     setLoading(true);
     try {
       await addDoc(collection(db, 'supportTickets'), {
         ticketId: `tkt_${Date.now()}`,
-        userId: userProfile?.userId || 'guest_user',
+        userId: currentUser.uid,
         userName: name,
         userEmail: email,
         subject,
@@ -32,10 +38,9 @@ export const Contact: React.FC = () => {
       setSubmitted(true);
       setSubject('');
       setMessage('');
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Support ticket creation error:', err);
-      // Fallback
-      setSubmitted(true);
+      setErrorMsg(err?.message || 'Unable to submit support ticket. Please email admin@pardnercircleuk.com.');
     } finally {
       setLoading(false);
     }
@@ -107,7 +112,7 @@ export const Contact: React.FC = () => {
             </div>
 
             <div className="p-4 bg-emerald-950/80 rounded-2xl border border-emerald-800 text-[11px] text-emerald-200">
-              💬 Average response time: Under 4 hours during UK business hours.
+              Average response time: Under 4 hours during UK business hours.
             </div>
           </div>
 
@@ -133,6 +138,13 @@ export const Contact: React.FC = () => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <h3 className="font-serif font-bold text-lg text-slate-900">Send Support Ticket</h3>
 
+                {errorMsg && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Your Name</label>
@@ -141,7 +153,7 @@ export const Contact: React.FC = () => {
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Jane Doe"
+                      placeholder="Full name"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                     />
                   </div>
@@ -153,7 +165,7 @@ export const Contact: React.FC = () => {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="jane.doe@example.co.uk"
+                      placeholder="name@domain.co.uk"
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                     />
                   </div>

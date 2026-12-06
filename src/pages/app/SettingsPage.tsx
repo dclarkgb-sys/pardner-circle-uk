@@ -10,20 +10,60 @@ import {
   Save 
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useApp } from '../../context/AppContext';
 
 export const SettingsPage: React.FC = () => {
-  const { userProfile } = useAuth();
+  const { userProfile, resetPassword } = useAuth();
+  const { circles, contributions, payouts, savingsAccounts, documents } = useApp();
 
   const [emailReminders, setEmailReminders] = useState(true);
   const [smsReminders, setSmsReminders] = useState(true);
   const [receiptAutoEmail, setReceiptAutoEmail] = useState(true);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleSavePreferences = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2000);
+  const showStatus = (msg: string) => {
+    setErrorMessage(null);
+    setStatusMessage(msg);
+    setTimeout(() => setStatusMessage(null), 3500);
+  };
+
+  const handlePasswordReset = async () => {
+    if (!userProfile?.email) {
+      setErrorMessage('No verified email address found on your account.');
+      return;
+    }
+    try {
+      await resetPassword(userProfile.email);
+      showStatus(`Password reset link sent to ${userProfile.email}.`);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Unable to send password reset email right now.');
+    }
+  };
+
+  const handleExportRecords = () => {
+    const exportPayload = {
+      exportedAt: new Date().toISOString(),
+      account: {
+        userId: userProfile?.userId || '',
+        email: userProfile?.email || '',
+        role: userProfile?.role || 'Member',
+      },
+      circles,
+      contributions,
+      payouts,
+      savingsAccounts,
+      documents,
+    };
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pardner-circle-uk-records-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showStatus('Exported your verified circle records (JSON).');
   };
 
   return (
@@ -36,10 +76,16 @@ export const SettingsPage: React.FC = () => {
         </p>
       </div>
 
-      {savedSuccess && (
+      {statusMessage && (
         <div className="p-3.5 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          <span>Settings saved successfully.</span>
+          <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="p-3.5 bg-rose-50 rounded-xl border border-rose-200 text-rose-800 text-xs font-bold">
+          {errorMessage}
         </div>
       )}
 
@@ -113,13 +159,13 @@ export const SettingsPage: React.FC = () => {
           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between">
             <div>
               <span className="font-bold text-xs sm:text-sm text-slate-900 block">Account Password</span>
-              <span className="text-[11px] text-slate-500">Last updated 3 months ago</span>
+              <span className="text-[11px] text-slate-500">Secured via Firebase Authentication</span>
             </div>
             <button
-              onClick={() => alert('Password reset link sent to your registered email address.')}
+              onClick={handlePasswordReset}
               className="py-1.5 px-3.5 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition cursor-pointer"
             >
-              Change Password
+              Send Reset Email
             </button>
           </div>
 
@@ -151,11 +197,11 @@ export const SettingsPage: React.FC = () => {
 
         <div className="flex items-center gap-3 pt-2">
           <button
-            onClick={() => alert('Exporting all your verified circle records... Download will begin shortly.')}
+            onClick={handleExportRecords}
             className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition flex items-center gap-2 cursor-pointer"
           >
             <Download className="w-4 h-4 text-emerald-700" />
-            <span>Export Financial Records (CSV / JSON)</span>
+            <span>Export Financial Records (JSON)</span>
           </button>
         </div>
       </div>

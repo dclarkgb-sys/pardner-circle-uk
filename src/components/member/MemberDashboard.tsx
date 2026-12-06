@@ -68,7 +68,7 @@ export const MemberDashboard: React.FC<Props> = ({
   notifications,
   vaultDocuments,
   isSubscribed = false,
-  nextBillingDate = '3rd September 2026',
+  nextBillingDate = '',
   onUpgradeClick,
   onManageBillingClick,
   onLockFeatureClick,
@@ -118,7 +118,7 @@ export const MemberDashboard: React.FC<Props> = ({
   );
   const myCircleIds = myMemberships.map(m => m.circleId);
   const myCircles = circles.filter(c => myCircleIds.includes(c.circleId));
-  const primaryCircle = myCircles[0] || circles[0];
+  const primaryCircle = myCircles[0];
 
   // Members in primary circle
   const primaryCircleMembers = memberships.filter(m => m.circleId === primaryCircle?.circleId);
@@ -166,10 +166,10 @@ export const MemberDashboard: React.FC<Props> = ({
         user: userProfile || {
           userId: contribution.memberId,
           name: contribution.memberName || 'Circle Member',
-          email: userProfile?.email || 'admin@pardnercircleuk.com',
-          reliabilityScore: 98,
-          joinDate: '2026-01-01',
-          kycStatus: 'verified',
+          email: '',
+          reliabilityScore: 0,
+          joinDate: new Date().toISOString().slice(0, 10),
+          kycStatus: 'pending',
         },
       });
     } catch (err: any) {
@@ -260,7 +260,7 @@ export const MemberDashboard: React.FC<Props> = ({
             </div>
           </div>
           <span className="text-[11px] text-emerald-700 font-medium block">
-            {myCircles.map(c => c.circleName).join(', ') || 'Connected to 1 Circle'}
+            {myCircles.map(c => c.circleName).join(', ') || 'No active circles yet'}
           </span>
         </div>
 
@@ -271,14 +271,14 @@ export const MemberDashboard: React.FC<Props> = ({
           </span>
           <div className="flex items-center justify-between">
             <span className="text-2xl font-serif font-bold text-emerald-800">
-              #{myMemberRecord?.rotationPosition || 3}
+              {myMemberRecord?.rotationPosition ? `#${myMemberRecord.rotationPosition}` : '—'}
             </span>
             <div className="p-2.5 bg-amber-100 text-amber-800 rounded-xl">
               <Award className="w-5 h-5" />
             </div>
           </div>
           <span className="text-[11px] text-slate-600 font-medium block">
-            Hand Date: <strong>{myPayout?.scheduledDate || '1st August 2026'}</strong>
+            Hand Date: <strong>{myPayout?.scheduledDate || myMemberRecord?.handDate || 'Not scheduled'}</strong>
           </span>
         </div>
 
@@ -289,14 +289,14 @@ export const MemberDashboard: React.FC<Props> = ({
           </span>
           <div className="flex items-center justify-between">
             <span className="text-2xl font-serif font-bold text-amber-600">
-              £{upcomingContribution?.amount || 200}
+              £{upcomingContribution?.amount ?? 0}
             </span>
             <div className="p-2.5 bg-amber-100 text-amber-800 rounded-xl">
               <Clock className="w-5 h-5" />
             </div>
           </div>
           <span className="text-[11px] text-slate-600 font-medium block">
-            Due Date: <strong>{upcomingContribution?.dueDate || '1st August 2026'}</strong>
+            Due Date: <strong>{upcomingContribution?.dueDate || 'No payments due'}</strong>
           </span>
         </div>
 
@@ -307,14 +307,14 @@ export const MemberDashboard: React.FC<Props> = ({
           </span>
           <div className="flex items-center justify-between">
             <span className="text-2xl font-serif font-bold text-slate-900">
-              £{myContributions.filter(c => c.status === 'paid').reduce((acc, c) => acc + c.amount, 0)}
+              £{myContributions.filter(c => c.status === 'paid' || c.status === 'verified').reduce((acc, c) => acc + c.amount, 0)}
             </span>
             <div className="p-2.5 bg-slate-100 text-slate-800 rounded-xl">
               <Receipt className="w-5 h-5" />
             </div>
           </div>
           <span className="text-[11px] text-slate-500 font-medium block">
-            {myContributions.filter(c => c.status === 'paid').length} Verified Receipts
+            {myContributions.filter(c => c.status === 'paid' || c.status === 'verified').length} Verified Receipts
           </span>
         </div>
 
@@ -331,24 +331,24 @@ export const MemberDashboard: React.FC<Props> = ({
                 <Award className="w-3.5 h-3.5 text-amber-400" /> Draw Position
               </span>
               <span className="text-xs text-slate-400 font-semibold">
-                Round #{primaryCircle?.currentRound || 1}
+                Round #{primaryCircle?.currentRound ?? 0}
               </span>
             </div>
 
             <div>
               <div className="flex items-baseline gap-2">
                 <span className="text-3xl font-serif font-bold text-amber-400">
-                  #{myMemberRecord?.rotationPosition || 3}
+                  {myMemberRecord?.rotationPosition ? `#${myMemberRecord.rotationPosition}` : '—'}
                 </span>
                 <span className="text-xs text-slate-300 font-medium">
-                  of {primaryCircleMembers.length || 8} members
+                  of {primaryCircleMembers.length} {primaryCircleMembers.length === 1 ? 'member' : 'members'}
                 </span>
               </div>
               <h3 className="text-sm font-bold text-white mt-1">
-                Hand Payout Pot: £{(primaryCircle?.contributionAmount * (primaryCircle?.currentMembers || 8)).toLocaleString()} GBP
+                Hand Payout Pot: £{((primaryCircle?.contributionAmount || 0) * (primaryCircle?.currentMembers || 0)).toLocaleString()} GBP
               </h3>
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                Scheduled Hand Date: <strong className="text-amber-300">{myPayout?.scheduledDate || '1st August 2026'}</strong>
+                Scheduled Hand Date: <strong className="text-amber-300">{myPayout?.scheduledDate || myMemberRecord?.handDate || 'Not scheduled'}</strong>
               </p>
             </div>
 
@@ -356,13 +356,15 @@ export const MemberDashboard: React.FC<Props> = ({
             <div className="space-y-1.5 pt-1">
               <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
                 <span>Rotation Progress</span>
-                <span className="text-emerald-400 font-bold">Position #{myMemberRecord?.rotationPosition || 3} Locked</span>
+                <span className="text-emerald-400 font-bold">
+                  {myMemberRecord?.rotationPosition ? `Position #${myMemberRecord.rotationPosition} Locked` : 'No Circle Joined'}
+                </span>
               </div>
               <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
                 <div
                   className="bg-gradient-to-r from-amber-500 to-emerald-400 h-full rounded-full"
                   style={{
-                    width: `${Math.min(100, Math.max(15, ((myMemberRecord?.rotationPosition || 3) / (primaryCircleMembers.length || 8)) * 100))}%`
+                    width: `${myMemberRecord?.rotationPosition && primaryCircleMembers.length > 0 ? Math.min(100, Math.max(10, (myMemberRecord.rotationPosition / primaryCircleMembers.length) * 100)) : 0}%`
                   }}
                 />
               </div>
@@ -392,7 +394,7 @@ export const MemberDashboard: React.FC<Props> = ({
                 <Receipt className="w-3.5 h-3.5 text-amber-600" /> Payment History
               </span>
               <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                Score: {userProfile?.reliabilityScore || 98}%
+                Score: {userProfile?.reliabilityScore ?? 0}%
               </span>
             </div>
 
@@ -412,21 +414,27 @@ export const MemberDashboard: React.FC<Props> = ({
             <div className="space-y-2 pt-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Recent Transactions</span>
               <div className="space-y-1.5">
-                {myContributions.slice(0, 2).map((c) => (
-                  <div key={c.contributionId} className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-bold text-slate-800 block">£{c.amount} Contribution</span>
-                      <span className="text-[10px] text-slate-500">Due: {c.dueDate}</span>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                      c.status === 'paid' || c.status === 'verified'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}>
-                      {c.status}
-                    </span>
+                {myContributions.length === 0 ? (
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-500 text-center">
+                    No contributions recorded yet.
                   </div>
-                ))}
+                ) : (
+                  myContributions.slice(0, 2).map((c) => (
+                    <div key={c.contributionId} className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-bold text-slate-800 block">£{c.amount} Contribution</span>
+                        <span className="text-[10px] text-slate-500">Due: {c.dueDate || 'TBD'}</span>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        c.status === 'paid' || c.status === 'verified'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {c.status}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
@@ -460,11 +468,11 @@ export const MemberDashboard: React.FC<Props> = ({
             <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-emerald-800 text-amber-300 font-bold font-serif flex items-center justify-center text-sm shadow-sm shrink-0">
-                  {(primaryCircle?.administratorName || 'Aisha Okonkwo').split(' ').map(n => n[0]).join('')}
+                  {(primaryCircle?.administratorName || 'CO').split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2)}
                 </div>
                 <div>
                   <h4 className="font-bold text-xs text-slate-900">
-                    {primaryCircle?.administratorName || 'Aisha Okonkwo'}
+                    {primaryCircle?.administratorName || 'Circle Organiser'}
                   </h4>
                   <span className="text-[10px] text-emerald-700 font-semibold block">
                     Circle Organiser & Lead Administrator
@@ -479,7 +487,7 @@ export const MemberDashboard: React.FC<Props> = ({
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-600">
                   <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>+44 7700 900123</span>
+                  <span>07303 022024</span>
                 </div>
               </div>
             </div>
@@ -491,7 +499,9 @@ export const MemberDashboard: React.FC<Props> = ({
                 <span>Circle Rules & Policy</span>
               </div>
               <p className="text-[11px] text-slate-700 leading-tight">
-                Monthly £{primaryCircle?.contributionAmount || 200} due on the 1st. Direct member-to-member hand distribution without platform fees.
+                {primaryCircle
+                  ? `${primaryCircle.paymentFrequency} £${primaryCircle.contributionAmount} contribution. Direct member-to-member hand distribution without platform fees.`
+                  : 'Join or create a circle to view contribution frequency and governance rules.'}
               </p>
             </div>
           </div>
@@ -600,22 +610,28 @@ export const MemberDashboard: React.FC<Props> = ({
                   <Award className="w-3.5 h-3.5 text-amber-400" /> Rotation Schedule Verified
                 </span>
                 <h3 className="font-serif font-bold text-2xl text-white">
-                  Your Draw Position: #{myMemberRecord?.rotationPosition || 3}
+                  Your Draw Position: {myMemberRecord?.rotationPosition ? `#${myMemberRecord.rotationPosition}` : 'Unassigned'}
                 </h3>
                 <p className="text-slate-300 text-xs leading-relaxed">
-                  View your exact position in line anytime. You are scheduled to receive the total hand payout pot of{' '}
-                  <strong className="text-amber-400">£{(primaryCircle?.contributionAmount * primaryCircle?.currentMembers).toLocaleString()} GBP</strong> on{' '}
-                  <strong className="text-white">{myPayout?.scheduledDate || '1st August 2026'}</strong>.
+                  {primaryCircle ? (
+                    <>
+                      View your exact position in line anytime. Scheduled total hand payout pot:{' '}
+                      <strong className="text-amber-400">£{((primaryCircle.contributionAmount || 0) * (primaryCircle.currentMembers || 0)).toLocaleString()} GBP</strong> on{' '}
+                      <strong className="text-white">{myPayout?.scheduledDate || myMemberRecord?.handDate || 'Not scheduled'}</strong>.
+                    </>
+                  ) : (
+                    'Join an active savings circle to view your rotation position and scheduled hand date.'
+                  )}
                 </p>
               </div>
 
               <div className="bg-slate-800 p-4 rounded-2xl border border-slate-700 text-center shrink-0">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Hand Pot</span>
                 <span className="font-serif font-bold text-2xl text-amber-400 block">
-                  £{(primaryCircle?.contributionAmount * primaryCircle?.currentMembers).toLocaleString()}
+                  £{((primaryCircle?.contributionAmount || 0) * (primaryCircle?.currentMembers || 0)).toLocaleString()}
                 </span>
                 <span className="text-[10px] text-emerald-400 font-semibold block mt-1">
-                  🔒 Disbursed directly by Aisha Okonkwo
+                  🔒 Disbursed directly by {primaryCircle?.administratorName || 'Circle Organiser'}
                 </span>
               </div>
             </div>
@@ -637,34 +653,42 @@ export const MemberDashboard: React.FC<Props> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {primaryCircleMembers.map((m, idx) => {
-                      const isMe = m.userId === userProfile?.userId || m.userEmail === userProfile?.email;
-                      return (
-                        <tr key={m.userId || idx} className={isMe ? 'bg-amber-50/70 font-bold' : 'hover:bg-slate-50'}>
-                          <td className="p-3.5">
-                            <span className={`w-7 h-7 rounded-lg font-extrabold flex items-center justify-center ${
-                              isMe ? 'bg-amber-500 text-slate-950 shadow-sm' : 'bg-slate-100 text-slate-800'
-                            }`}>
-                              #{idx + 1}
-                            </span>
-                          </td>
-                          <td className="p-3.5 font-semibold text-slate-900">
-                            {m.userName || m.userEmail} {isMe && <span className="text-[10px] text-amber-700 font-extrabold ml-1">(YOU)</span>}
-                          </td>
-                          <td className="p-3.5 text-slate-700 font-medium">{m.handDate || '1st August 2026'}</td>
-                          <td className="p-3.5 font-bold text-amber-600 font-serif">
-                            £{(primaryCircle?.contributionAmount * primaryCircle?.currentMembers).toLocaleString()}
-                          </td>
-                          <td className="p-3.5 text-right">
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                              idx === 0 ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-700'
-                            }`}>
-                              {idx === 0 ? 'Completed' : 'Scheduled'}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {primaryCircleMembers.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-8 text-center text-slate-500">
+                          No circle rotation schedule available yet. Join or create a circle to view draw positions.
+                        </td>
+                      </tr>
+                    ) : (
+                      primaryCircleMembers.map((m, idx) => {
+                        const isMe = m.userId === userProfile?.userId || m.userEmail === userProfile?.email;
+                        return (
+                          <tr key={m.userId || idx} className={isMe ? 'bg-amber-50/70 font-bold' : 'hover:bg-slate-50'}>
+                            <td className="p-3.5">
+                              <span className={`w-7 h-7 rounded-lg font-extrabold flex items-center justify-center ${
+                                isMe ? 'bg-amber-500 text-slate-950 shadow-sm' : 'bg-slate-100 text-slate-800'
+                              }`}>
+                                #{m.rotationPosition || idx + 1}
+                              </span>
+                            </td>
+                            <td className="p-3.5 font-semibold text-slate-900">
+                              {m.userName || m.userEmail} {isMe && <span className="text-[10px] text-amber-700 font-extrabold ml-1">(YOU)</span>}
+                            </td>
+                            <td className="p-3.5 text-slate-700 font-medium">{m.handDate || 'TBD'}</td>
+                            <td className="p-3.5 font-bold text-amber-600 font-serif">
+                              £{((primaryCircle?.contributionAmount || 0) * (primaryCircle?.currentMembers || 0)).toLocaleString()}
+                            </td>
+                            <td className="p-3.5 text-right">
+                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                m.status === 'active' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-700'
+                              }`}>
+                                {m.status || 'Scheduled'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -696,25 +720,33 @@ export const MemberDashboard: React.FC<Props> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {myContributions.map((c) => (
-                    <tr key={c.contributionId} className="hover:bg-slate-50">
-                      <td className="p-3.5 font-mono text-slate-600">#{c.contributionId}</td>
-                      <td className="p-3.5 font-semibold text-slate-900">{primaryCircle?.circleName || 'Brixton Circle'}</td>
-                      <td className="p-3.5 font-bold text-slate-900">£{c.amount}</td>
-                      <td className="p-3.5 text-slate-600">{c.dueDate}</td>
-                      <td className="p-3.5 text-slate-600">{c.paidDate || '—'}</td>
-                      <td className="p-3.5 font-mono text-[11px] text-slate-500">{c.paymentReference || 'STRIPE-PAYMENT'}</td>
-                      <td className="p-3.5 text-right">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                          c.status === 'paid' || c.status === 'verified'
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}>
-                          {c.status}
-                        </span>
+                  {myContributions.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-slate-500">
+                        No contributions recorded yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    myContributions.map((c) => (
+                      <tr key={c.contributionId} className="hover:bg-slate-50">
+                        <td className="p-3.5 font-mono text-slate-600">#{c.contributionId}</td>
+                        <td className="p-3.5 font-semibold text-slate-900">{primaryCircle?.circleName || 'Community Circle'}</td>
+                        <td className="p-3.5 font-bold text-slate-900">£{c.amount}</td>
+                        <td className="p-3.5 text-slate-600">{c.dueDate || '—'}</td>
+                        <td className="p-3.5 text-slate-600">{c.paidDate || '—'}</td>
+                        <td className="p-3.5 font-mono text-[11px] text-slate-500">{c.paymentReference || '—'}</td>
+                        <td className="p-3.5 text-right">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            c.status === 'paid' || c.status === 'verified'
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            {c.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -743,39 +775,47 @@ export const MemberDashboard: React.FC<Props> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {myContributions.filter(c => c.status === 'paid' || c.status === 'verified').map((c) => (
-                    <tr key={c.contributionId} className="hover:bg-slate-50">
-                      <td className="p-3.5 font-mono font-bold text-slate-900 flex items-center gap-1.5">
-                        <FileText className="w-4 h-4 text-emerald-700" />
-                        <span>REC-2026-{c.contributionId.replace('cnt_', '')}</span>
-                      </td>
-                      <td className="p-3.5 font-bold text-slate-900">£{c.amount}</td>
-                      <td className="p-3.5 text-slate-600">{c.paidDate || c.dueDate}</td>
-                      <td className="p-3.5">
-                        <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full uppercase">
-                          Audited
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-right space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedReceipt(c)}
-                          className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg text-xs transition"
-                        >
-                          View Receipt
-                        </button>
-                        <button
-                          type="button"
-                          disabled={generatingReceiptId === c.contributionId}
-                          onClick={() => handleDownloadPDFReceipt(c)}
-                          className="px-3 py-1 bg-emerald-800 hover:bg-emerald-900 text-amber-300 font-bold rounded-lg text-xs shadow-xs transition inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                        >
-                          <Download className="w-3.5 h-3.5 text-amber-300" />
-                          {generatingReceiptId === c.contributionId ? 'Generating...' : 'PDF Download'}
-                        </button>
+                  {myContributions.filter(c => c.status === 'paid' || c.status === 'verified').length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="p-8 text-center text-slate-500">
+                        No verified receipts available yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    myContributions.filter(c => c.status === 'paid' || c.status === 'verified').map((c) => (
+                      <tr key={c.contributionId} className="hover:bg-slate-50">
+                        <td className="p-3.5 font-mono font-bold text-slate-900 flex items-center gap-1.5">
+                          <FileText className="w-4 h-4 text-emerald-700" />
+                          <span>REC-{c.contributionId.replace('cnt_', '')}</span>
+                        </td>
+                        <td className="p-3.5 font-bold text-slate-900">£{c.amount}</td>
+                        <td className="p-3.5 text-slate-600">{c.paidDate || c.dueDate || '—'}</td>
+                        <td className="p-3.5">
+                          <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-full uppercase">
+                            Audited
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-right space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReceipt(c)}
+                            className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg text-xs transition"
+                          >
+                            View Receipt
+                          </button>
+                          <button
+                            type="button"
+                            disabled={generatingReceiptId === c.contributionId}
+                            onClick={() => handleDownloadPDFReceipt(c)}
+                            className="px-3 py-1 bg-emerald-800 hover:bg-emerald-900 text-amber-300 font-bold rounded-lg text-xs shadow-xs transition inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <Download className="w-3.5 h-3.5 text-amber-300" />
+                            {generatingReceiptId === c.contributionId ? 'Generating...' : 'PDF Download'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -849,20 +889,28 @@ export const MemberDashboard: React.FC<Props> = ({
             <div>
               <h4 className="font-serif font-bold text-slate-900 text-sm mb-3">Recent Notifications & Reminders Feed</h4>
               <div className="space-y-2">
-                {notifications.map((n) => (
-                  <div key={n.id} className="p-3.5 bg-white border border-slate-200 rounded-xl flex items-start justify-between gap-3 text-xs">
-                    <div className="flex items-start gap-2.5">
-                      <div className="p-1.5 bg-amber-100 text-amber-800 rounded-lg shrink-0 mt-0.5">
-                        <Bell className="w-3.5 h-3.5" />
-                      </div>
-                      <div>
-                        <span className="font-bold text-slate-900 block">{n.title}</span>
-                        <p className="text-slate-600 mt-0.5">{n.message}</p>
-                      </div>
-                    </div>
-                    <span className="text-[10px] text-slate-400 shrink-0">{n.timestamp}</span>
+                {notifications.length === 0 ? (
+                  <div className="p-6 bg-white border border-slate-200 rounded-xl text-center text-xs text-slate-500">
+                    No notifications or reminders yet.
                   </div>
-                ))}
+                ) : (
+                  notifications.map((n, idx) => (
+                    <div key={n.notificationId || idx} className="p-3.5 bg-white border border-slate-200 rounded-xl flex items-start justify-between gap-3 text-xs">
+                      <div className="flex items-start gap-2.5">
+                        <div className="p-1.5 bg-amber-100 text-amber-800 rounded-lg shrink-0 mt-0.5">
+                          <Bell className="w-3.5 h-3.5" />
+                        </div>
+                        <div>
+                          <span className="font-bold text-slate-900 block">{n.title}</span>
+                          <p className="text-slate-600 mt-0.5">{n.message}</p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        {n.createdAt ? new Date(n.createdAt).toLocaleDateString('en-GB') : ''}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
@@ -888,7 +936,7 @@ export const MemberDashboard: React.FC<Props> = ({
                     <CheckCircle2 className="w-4 h-4 text-emerald-700" /> 1. Contribution Discipline
                   </h4>
                   <p className="text-slate-600 leading-relaxed">
-                    All members agree to pay the fixed contribution amount (£{primaryCircle?.contributionAmount || 200}) on or before the due date. Payments must include the verified bank reference number.
+                    All members agree to pay the fixed contribution amount (£{primaryCircle?.contributionAmount ?? 0}) on or before the due date. Payments must include the verified bank reference number.
                   </p>
                 </div>
 
@@ -906,7 +954,7 @@ export const MemberDashboard: React.FC<Props> = ({
                     <CheckCircle2 className="w-4 h-4 text-emerald-700" /> 3. Organiser Responsibilities
                   </h4>
                   <p className="text-slate-600 leading-relaxed">
-                    The circle organiser (Aisha Okonkwo) maintains the audit log, verifies incoming payments, and disburses payouts immediately upon receipt collection.
+                    The circle organiser ({primaryCircle?.administratorName || 'designated administrator'}) maintains the audit log, verifies incoming payments, and disburses payouts immediately upon receipt collection.
                   </p>
                 </div>
 
@@ -930,13 +978,13 @@ export const MemberDashboard: React.FC<Props> = ({
               <h3 className="font-serif font-bold text-slate-900 text-base flex items-center gap-2">
                 <MessageSquare className="w-4.5 h-4.5 text-emerald-800" /> Contact Circle Organiser
               </h3>
-              <p className="text-xs text-slate-500">Send a direct private message to Aisha Okonkwo (Organiser)</p>
+              <p className="text-xs text-slate-500">Send a direct private message to {primaryCircle?.administratorName || 'your Circle Organiser'}</p>
             </div>
 
             {contactSent && (
               <div className="p-3 bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-xs rounded-xl flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                Your message has been dispatched to Aisha Okonkwo!
+                Your message has been sent to {primaryCircle?.administratorName || 'your Circle Organiser'}.
               </div>
             )}
 

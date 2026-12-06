@@ -21,10 +21,10 @@ export const CircleCard: React.FC<CircleCardProps> = ({
 }) => {
   const navigate = useNavigate();
 
-  const totalRounds = circle.totalRounds || circle.maximumMembers || 10;
-  const currentRound = circle.currentRound || 8;
-  const completionPercentage = circle.completionPercentage || Math.round((currentRound / totalRounds) * 100);
-  const healthScore = circle.circleHealthScore || 94;
+  const totalRounds = circle.totalRounds || circle.maximumMembers || 0;
+  const currentRound = circle.currentRound ?? 0;
+  const completionPercentage = circle.completionPercentage ?? (totalRounds > 0 ? Math.round((currentRound / totalRounds) * 100) : 0);
+  const healthScore = circle.circleHealthScore ?? 0;
 
   const getHealthBadge = (s: number) => {
     if (s >= 100) return { label: '🟢 Excellent', bg: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
@@ -97,12 +97,12 @@ export const CircleCard: React.FC<CircleCardProps> = ({
         {/* Schedule Footnotes */}
         <div className="pt-2 grid grid-cols-2 gap-2 border-t border-slate-200/60 text-[11px]">
           <div>
-            <span className="text-slate-400 block font-medium">Next Contribution</span>
-            <span className="font-bold text-slate-800">Friday 28 August</span>
+            <span className="text-slate-400 block font-medium">Start Date</span>
+            <span className="font-bold text-slate-800">{circle.startDate || 'Not scheduled'}</span>
           </div>
           <div className="text-right">
-            <span className="text-slate-400 block font-medium">Next Hand</span>
-            <span className="font-bold text-emerald-700">15 September 2026</span>
+            <span className="text-slate-400 block font-medium">Target End Date</span>
+            <span className="font-bold text-emerald-700">{circle.endDate || 'Not scheduled'}</span>
           </div>
         </div>
       </div>

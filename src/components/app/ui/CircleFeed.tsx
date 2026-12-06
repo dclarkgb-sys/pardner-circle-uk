@@ -10,48 +10,13 @@ export interface FeedEvent {
   circleName?: string;
 }
 
-const DEFAULT_FEED_EVENTS: FeedEvent[] = [
-  {
-    id: 'feed-1',
-    type: 'contribution',
-    title: 'Sarah contributed £50',
-    timestamp: '14m ago',
-    detail: 'On-time monthly instalment recorded',
-    circleName: 'Brixton Community Pardner #12',
-  },
-  {
-    id: 'feed-2',
-    type: 'join',
-    title: 'Michael joined the circle',
-    timestamp: '2h ago',
-    detail: 'Assigned rotation slot #10 following ID verification',
-    circleName: 'Brixton Community Pardner #12',
-  },
-  {
-    id: 'feed-3',
-    type: 'milestone',
-    title: 'Business Builders reached 80% completion',
-    timestamp: 'Yesterday',
-    detail: '8 of 10 hands successfully disbursed without default',
-    circleName: 'Business Builders UK',
-  },
-  {
-    id: 'feed-4',
-    type: 'contribution',
-    title: 'David settled £200 contribution',
-    timestamp: '2 days ago',
-    detail: 'Verified via Direct Bank Settlement',
-    circleName: 'Brixton Community Pardner #12',
-  },
-];
-
 interface CircleFeedProps {
   events?: FeedEvent[];
   title?: string;
 }
 
 export const CircleFeed: React.FC<CircleFeedProps> = ({
-  events = DEFAULT_FEED_EVENTS,
+  events = [],
   title = 'Community Circle Feed',
 }) => {
   const getIcon = (type: FeedEvent['type']) => {
@@ -98,6 +63,11 @@ export const CircleFeed: React.FC<CircleFeedProps> = ({
         <span className="text-[11px] font-semibold text-slate-400">Live Stream</span>
       </div>
 
+      {events.length === 0 ? (
+        <div className="py-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
+          No circle activity recorded yet. Contributions, approvals, and payout milestones will appear here in real time.
+        </div>
+      ) : (
       <div className="divide-y divide-slate-100">
         {events.map((event) => (
           <div key={event.id} className="py-3 flex items-start gap-3 first:pt-1 last:pb-0">
@@ -123,6 +93,7 @@ export const CircleFeed: React.FC<CircleFeedProps> = ({
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 };

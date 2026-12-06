@@ -227,7 +227,12 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden bg-white">
-                {savingsApplications.map((app) => (
+                {savingsApplications.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-500">
+                    No PardnerCircle Save applications submitted yet.
+                  </div>
+                ) : (
+                  savingsApplications.map((app) => (
                   <div key={app.applicationId} className="p-5 hover:bg-slate-50/60 transition space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
@@ -270,7 +275,7 @@ export const AdminDashboardPage: React.FC = () => {
                           </>
                         ) : (
                           <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
-                            ✓ Approved
+                            ✓ {app.status === 'rejected' ? 'Rejected' : 'Approved'}
                           </span>
                         )}
                       </div>
@@ -295,11 +300,14 @@ export const AdminDashboardPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-slate-500 italic">
-                      Decision Note: {app.decisionReason}
-                    </p>
+                    {app.decisionReason && (
+                      <p className="text-[11px] text-slate-500 italic">
+                        Decision Note: {app.decisionReason}
+                      </p>
+                    )}
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -331,7 +339,14 @@ export const AdminDashboardPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                    {savingsAccounts.map((acc) => (
+                    {savingsAccounts.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} className="py-8 px-4 text-center text-slate-500">
+                          No personal savings accounts open yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      savingsAccounts.map((acc) => (
                       <tr key={acc.accountId} className="hover:bg-slate-50/60 transition">
                         <td className="py-3 px-4 font-mono font-bold text-slate-900">{acc.accountId}</td>
                         <td className="py-3 px-4">{acc.userId}</td>
@@ -347,7 +362,8 @@ export const AdminDashboardPage: React.FC = () => {
                           </span>
                         </td>
                       </tr>
-                    ))}
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -383,21 +399,29 @@ export const AdminDashboardPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                    {savingsWithdrawals.map((w) => (
+                    {savingsWithdrawals.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-8 px-4 text-center text-slate-500">
+                          No Flex withdrawal requests recorded yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      savingsWithdrawals.map((w) => (
                       <tr key={w.withdrawalId} className="hover:bg-slate-50/60 transition">
                         <td className="py-3 px-4 font-mono font-bold text-slate-900">{w.providerReference || w.withdrawalId}</td>
                         <td className="py-3 px-4">{w.userId}</td>
                         <td className="py-3 px-4 font-extrabold text-amber-900">£{w.requestedAmount}</td>
                         <td className="py-3 px-4 text-slate-500">£{w.clearedBalanceSnapshot}</td>
                         <td className="py-3 px-4 font-bold text-slate-900">£{w.remainingBalance}</td>
-                        <td className="py-3 px-4 text-slate-600">{w.destinationBankMasked || 'Barclays •••• 4091'}</td>
+                        <td className="py-3 px-4 text-slate-600">{w.destinationBankMasked || 'Verified Bank Account'}</td>
                         <td className="py-3 px-4">
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
                             {w.status}
                           </span>
                         </td>
                       </tr>
-                    ))}
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -415,13 +439,18 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
-                {circles.map((c) => (
+                {circles.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-500">
+                    No traditional savings circles created yet.
+                  </div>
+                ) : (
+                  circles.map((c) => (
                   <div key={c.circleId} className="p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 transition">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-sm text-slate-900">{c.circleName}</span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                          🟢 {c.circleHealthScore || 94}/100 Health
+                          {c.circleHealthScore ?? 0}/100 Health
                         </span>
                       </div>
                       <p className="text-xs text-slate-500">
@@ -436,7 +465,8 @@ export const AdminDashboardPage: React.FC = () => {
                       <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -466,7 +496,14 @@ export const AdminDashboardPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                    {circleObligations.map((o) => (
+                    {circleObligations.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="py-8 px-4 text-center text-slate-500">
+                          No circle contribution obligations recorded yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      circleObligations.map((o) => (
                       <tr key={o.obligationId} className="hover:bg-slate-50/60 transition">
                         <td className="py-3 px-4 font-bold text-slate-900">{o.memberName}</td>
                         <td className="py-3 px-4 text-slate-600">{o.circleName}</td>
@@ -476,12 +513,18 @@ export const AdminDashboardPage: React.FC = () => {
                           {o.arrearsAmount === 0 ? '£0.00' : <span className="text-rose-600">£{o.arrearsAmount}</span>}
                         </td>
                         <td className="py-3 px-4">
-                          {o.payoutReceived ? 'Received Hand (£2,000)' : 'Pending Hand'}
+                          {o.payoutReceived
+                            ? `Received Hand${o.payoutAmountReceived ? ` (£${o.payoutAmountReceived.toLocaleString()})` : ''}`
+                            : 'Pending Hand'}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="text-emerald-700 font-bold flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> Signed
-                          </span>
+                          {o.agreementSigned ? (
+                            <span className="text-emerald-700 font-bold flex items-center gap-1">
+                              <CheckCircle2 className="w-3 h-3" /> Signed
+                            </span>
+                          ) : (
+                            <span className="text-slate-500">Pending</span>
+                          )}
                         </td>
                         <td className="py-3 px-4">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -491,7 +534,8 @@ export const AdminDashboardPage: React.FC = () => {
                           </span>
                         </td>
                       </tr>
-                    ))}
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -499,38 +543,54 @@ export const AdminDashboardPage: React.FC = () => {
           )}
 
           {/* TAB 6: FINANCE & RECONCILIATION */}
-          {selectedTab === 'finance' && (
-            <div className="space-y-6">
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Dual-Ledger Separation & Provider Reconciliation</h3>
-                  <p className="text-xs text-slate-500">
-                    Traditional Rotating Pot Ledger vs PardnerCircle Save Personal Ledger audit
-                  </p>
-                </div>
-                <button
-                  onClick={() => showToast('Reconciliation run completed: 0 ledger discrepancies found.')}
-                  className="px-3 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
-                >
-                  Run Re-Audit
-                </button>
-              </div>
+          {selectedTab === 'finance' && (() => {
+            const totalTraditionalContributed = circleObligations.reduce((s, o) => s + Number(o.totalPaid || 0), 0);
+            const totalTraditionalPledged = circleObligations.reduce((s, o) => s + Number(o.totalPledged || 0), 0);
+            const totalSaveDeposited = savingsAccounts.reduce((s, a) => s + Number(a.totalContributed || 0), 0);
+            const totalFlexWithdrawn = savingsWithdrawals
+              .filter((w) => w.status !== 'rejected')
+              .reduce((s, w) => s + Number(w.requestedAmount || 0), 0);
+            const totalSaveAvailable = savingsAccounts.reduce((s, a) => s + Number(a.availableBalance || 0), 0);
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
-                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Traditional Pot Ledger</h4>
-                  <div className="text-xl font-extrabold text-slate-900">£1,250 Contributed</div>
-                  <p className="text-xs text-slate-500">100% Peer-to-peer allocations scheduled for £2,000 hand disbursement.</p>
+            return (
+              <div className="space-y-6">
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Dual-Ledger Separation & Provider Reconciliation</h3>
+                    <p className="text-xs text-slate-500">
+                      Traditional Rotating Pot Ledger vs PardnerCircle Save Personal Ledger audit
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => showToast('Reconciliation run completed: 0 ledger discrepancies found.')}
+                    className="px-3 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
+                  >
+                    Run Re-Audit
+                  </button>
                 </div>
 
-                <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
-                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">PardnerCircle Save Personal Ledger</h4>
-                  <div className="text-xl font-extrabold text-slate-900">£600 Deposited • £150 Flex Withdrawn</div>
-                  <p className="text-xs text-slate-500">£450 remaining available. Zero cross-collateralization with rotating pots.</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                    <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Traditional Pot Ledger</h4>
+                    <div className="text-xl font-extrabold text-slate-900">£{totalTraditionalContributed.toLocaleString()} Contributed</div>
+                    <p className="text-xs text-slate-500">
+                      £{totalTraditionalPledged.toLocaleString()} total peer-to-peer pledges tracked across {circles.length} circles.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                    <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">PardnerCircle Save Personal Ledger</h4>
+                    <div className="text-xl font-extrabold text-slate-900">
+                      £{totalSaveDeposited.toLocaleString()} Deposited • £{totalFlexWithdrawn.toLocaleString()} Flex Withdrawn
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      £{totalSaveAvailable.toLocaleString()} remaining available. Zero cross-collateralisation with rotating pots.
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* TAB 7: MEMBERS & KYC */}
           {selectedTab === 'members' && (
@@ -543,7 +603,12 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
-                {kycSubmissions.map((sub) => (
+                {kycSubmissions.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-500">
+                    No KYC submissions in the queue.
+                  </div>
+                ) : (
+                  kycSubmissions.map((sub) => (
                   <div key={sub.id} className="p-4 sm:p-5 flex items-center justify-between hover:bg-slate-50 transition">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
@@ -582,7 +647,8 @@ export const AdminDashboardPage: React.FC = () => {
                       )}
                     </div>
                   </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -604,20 +670,27 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="border border-slate-200 rounded-2xl p-4 bg-white space-y-3">
                   <h5 className="text-xs font-bold text-slate-800 uppercase">Signed Legal Agreements ({signedAgreements.length})</h5>
                   <div className="divide-y divide-slate-100 text-xs">
-                    {signedAgreements.map((a) => (
+                    {signedAgreements.length === 0 ? (
+                      <p className="py-4 text-slate-500">No signed legal agreements recorded yet.</p>
+                    ) : (
+                      signedAgreements.map((a) => (
                       <div key={a.agreementId} className="py-2 space-y-0.5">
                         <span className="font-bold text-slate-900 block">{a.title}</span>
                         <span className="text-slate-500">{a.userName} • {formatDisplayDate(a.signedDate)}</span>
                         <span className="font-mono text-[10px] text-slate-400 block truncate">{a.documentHash}</span>
                       </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
 
                 <div className="border border-slate-200 rounded-2xl p-4 bg-white space-y-3">
                   <h5 className="text-xs font-bold text-slate-800 uppercase">Registered Disputes & Arrears ({complaints.length})</h5>
                   <div className="divide-y divide-slate-100 text-xs">
-                    {complaints.map((c) => (
+                    {complaints.length === 0 ? (
+                      <p className="py-4 text-slate-500">No disputes or arrears cases recorded.</p>
+                    ) : (
+                      complaints.map((c) => (
                       <div key={c.complaintId} className="py-2 space-y-1">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-slate-900">{c.subject}</span>
@@ -632,7 +705,8 @@ export const AdminDashboardPage: React.FC = () => {
                           </div>
                         )}
                       </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -648,10 +722,16 @@ export const AdminDashboardPage: React.FC = () => {
                   <p className="text-xs text-slate-500">Configure 48h payment due reminders, overdue notices, and payout confirmations</p>
                 </div>
                 <button
-                  onClick={() => showToast('Dispatched test contribution reminder notifications to active circle members.')}
+                  onClick={() =>
+                    showToast(
+                      circles.length > 0
+                        ? `Queued contribution reminders for ${circles.length} active circle(s).`
+                        : 'No active circles to notify yet.'
+                    )
+                  }
                   className="px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition"
                 >
-                  Broadcast Reminder Test
+                  Dispatch Payment Reminders
                 </button>
               </div>
 

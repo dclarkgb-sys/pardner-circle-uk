@@ -115,75 +115,89 @@ export const ExploreCirclesPage: React.FC = () => {
       </div>
 
       {/* Circle Results Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredCircles.map((circle) => {
-          const isFull = circle.currentMembers >= circle.maximumMembers;
-          const healthScore = circle.circleHealthScore || 94;
+      {filteredCircles.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-12 text-center space-y-2">
+          <Building className="w-8 h-8 text-slate-300 mx-auto" />
+          <p className="text-sm font-bold text-slate-800">
+            {circles.length === 0 ? 'No public circles listed yet' : 'No circles match your search filters'}
+          </p>
+          <p className="text-xs text-slate-500">
+            {circles.length === 0
+              ? 'Be the first to launch a community savings circle or check back shortly.'
+              : 'Try adjusting your search query, category, or payment frequency.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredCircles.map((circle) => {
+            const isFull = circle.currentMembers >= circle.maximumMembers;
+            const healthScore = circle.circleHealthScore ?? 0;
 
-          return (
-            <div
-              key={circle.circleId}
-              className="bg-white rounded-2xl border border-slate-200 hover:border-emerald-500/50 shadow-xs hover:shadow-md transition duration-200 p-5 sm:p-6 flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    {circle.category || 'General Savings'}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    🟢 {healthScore}/100 Health
-                  </span>
+            return (
+              <div
+                key={circle.circleId}
+                className="bg-white rounded-2xl border border-slate-200 hover:border-emerald-500/50 shadow-xs hover:shadow-md transition duration-200 p-5 sm:p-6 flex flex-col justify-between space-y-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                      {circle.category || 'General Savings'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      {healthScore}/100 Health
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">{circle.circleName}</h3>
+                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">{circle.description}</p>
+                  </div>
+
+                  {/* Financial Summary */}
+                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1.5 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Contribution:</span>
+                      <span className="font-extrabold text-slate-900">
+                        £{circle.contributionAmount} / {circle.paymentFrequency}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Total Pot Value:</span>
+                      <span className="font-extrabold text-emerald-800">
+                        £{circle.contributionAmount * circle.maximumMembers}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Spots Available:</span>
+                      <span className="font-bold text-slate-800">
+                        {circle.maximumMembers - circle.currentMembers} of {circle.maximumMembers} remaining
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">{circle.circleName}</h3>
-                  <p className="text-xs text-slate-500 mt-1 line-clamp-2">{circle.description}</p>
-                </div>
-
-                {/* Financial Summary */}
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Contribution:</span>
-                    <span className="font-extrabold text-slate-900">
-                      £{circle.contributionAmount} / {circle.paymentFrequency}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Total Pot Value:</span>
-                    <span className="font-extrabold text-emerald-800">
-                      £{circle.contributionAmount * circle.maximumMembers}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Spots Available:</span>
-                    <span className="font-bold text-slate-800">
-                      {circle.maximumMembers - circle.currentMembers} of {circle.maximumMembers} remaining
-                    </span>
-                  </div>
+                <div className="pt-2 flex items-center gap-2">
+                  <button
+                    onClick={() => navigate(`/app/circles/${circle.circleId}`)}
+                    className="py-2.5 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex-1 text-center cursor-pointer"
+                  >
+                    View Details
+                  </button>
+                  <button
+                    onClick={() => handleJoinClick(circle)}
+                    disabled={isFull}
+                    className="py-2.5 px-4 bg-emerald-800 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>{isFull ? 'Circle Full' : 'Join Circle'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
-
-              <div className="pt-2 flex items-center gap-2">
-                <button
-                  onClick={() => navigate(`/app/circles/${circle.circleId}`)}
-                  className="py-2.5 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex-1 text-center cursor-pointer"
-                >
-                  View Details
-                </button>
-                <button
-                  onClick={() => handleJoinClick(circle)}
-                  disabled={isFull}
-                  className="py-2.5 px-4 bg-emerald-800 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <span>{isFull ? 'Circle Full' : 'Join Circle'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Join Modal */}
       {joinModalOpen && selectedCircle && (
